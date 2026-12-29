@@ -1,0 +1,12 @@
+<!--
+/**
+ * Threadwall's four-card mark, using the geometry from src/Integration.tsx.
+ * The launch film's orange identifies the site in the header and browser tab.
+ */
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#f0592f" stroke-width="1.125">
+  <rect x="1.5" y="2.5" width="3" height="5" rx="1"/>
+  <rect x="1.5" y="9.5" width="3" height="4" rx="1"/>
+  <rect x="6.5" y="2.5" width="3" height="11" rx="1"/>
+  <rect x="11.5" y="2.5" width="3" height="7" rx="1"/>
+</svg>

@@ -1,0 +1,203 @@
+<!--
+/**
+ * The independent Threadwall introduction, served directly from docs by GitHub Pages.
+ * The screenshots and films work as ordinary links. site.js adds previews and playback.
+ */
+-->
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#000000">
+  <title>Threadwall · A kanban board for coding agents</title>
+  <meta name="description" content="Threadwall is an unofficial kanban board for T3 Code desktop. Follow your coding agents, answer questions, and settle reviewed threads across projects.">
+  <link rel="canonical" href="https://carlosrudriguez.github.io/threadwall/">
+  <meta property="og:title" content="Threadwall · Watch your agents work. Step in where it matters.">
+  <meta property="og:type" content="website">
+  <meta property="og:description" content="An unofficial kanban board for T3 Code desktop. See which agents are working and which threads need you.">
+  <meta property="og:url" content="https://carlosrudriguez.github.io/threadwall/">
+  <meta property="og:image" content="https://carlosrudriguez.github.io/threadwall/images/reveal.jpg">
+  <meta property="og:image:alt" content="A close look at the Threadwall board in Terminal Dark.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="images/threadwall.svg">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap bar">
+      <a class="brand" href="#top"><img src="images/threadwall.svg" alt="" width="30" height="30">Threadwall</a>
+      <nav aria-label="Main">
+        <a href="#board">Board</a>
+        <a href="#tour"><span class="wide-label">How it works</span><span class="short-label">Tour</span></a>
+        <a href="#films">Films</a>
+        <a class="repo" href="https://github.com/carlosrudriguez/threadwall">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="intro">
+      <div class="wrap">
+        <img class="hero-shot" src="images/working.webp" width="1920" height="1080" fetchpriority="high" alt="">
+        <div class="hero-copy">
+          <h1 id="intro">Watch your agents work.<br><span>Step in where it matters.</span></h1>
+          <p>Threadwall is an unofficial kanban board for coding agents in T3 Code desktop.</p>
+          <div class="actions">
+            <a class="button primary" href="#download"><span aria-hidden="true">↓</span> Download</a>
+            <a class="button" href="reveal.mp4" data-film="From draft to Settled">
+              <span class="play" aria-hidden="true">▶</span> Watch demo <time datetime="PT35S">0:35</time>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap board" id="board" aria-label="Board screenshots">
+      <div class="tools">
+        <div class="choices" aria-label="Preview a theme" role="group">
+          <span class="label">Theme</span>
+          <a href="images/terminal-dark.png" data-light="images/terminal-light.png" aria-current="true">Terminal</a>
+          <a href="images/spaceship-dark.png" data-light="images/spaceship-light.png">Spaceship</a>
+          <a href="images/earth-dark.png" data-light="images/earth-light.png">Earth</a>
+          <a href="images/stock-dark.png">Stock</a>
+        </div>
+        <div class="modes" role="group" aria-label="Screenshot appearance" hidden>
+          <button type="button" aria-pressed="true">Dark</button>
+          <button type="button" aria-pressed="false">Light</button>
+        </div>
+        <a class="expand" href="images/terminal-dark.png" data-image="Terminal · Dark">Enlarge <span aria-hidden="true">↗</span></a>
+      </div>
+      <figure>
+        <div class="screen frame">
+          <a href="images/terminal-dark.png" data-image="Terminal · Dark" aria-label="Enlarge board screenshot">
+            <img src="images/terminal-dark.png" width="2880" height="1520" fetchpriority="high"
+              alt="Two planned threads in To do, two agents Working, three threads in Review including an approval and a question, and two Settled threads.">
+          </a>
+        </div>
+        <figcaption>
+          <span aria-live="polite" id="appearance">Terminal · Dark</span>
+          <span class="wide-label">Demo board with fictional threads</span>
+          <span class="short-label">Tap to explore</span>
+        </figcaption>
+      </figure>
+      <noscript>
+        Light screenshots
+        <a href="images/terminal-light.png">Terminal</a> ·
+        <a href="images/spaceship-light.png">Spaceship</a> ·
+        <a href="images/earth-light.png">Earth</a>
+      </noscript>
+    </section>
+
+    <section class="wrap section" id="tour" aria-labelledby="tour-title">
+      <h2 id="tour-title">How it works</h2>
+      <p class="lead">Each card is a conversation. Threads move across the board as your agents work.</p>
+      <div class="steps">
+        <article>
+          <h3>To do</h3>
+          <p>Choose a project and start a thread. Leave a draft unsent and it stays here until you’re ready.</p>
+          <a class="step-shot frame" href="images/new-thread.png" data-image="To do · Choose a project">
+            <img src="images/new-thread.png" width="714" height="460" loading="lazy"
+              alt="New thread in Field notes, with a menu of three projects.">
+          </a>
+        </article>
+        <article>
+          <h3>Working</h3>
+          <p>Follow the timer and latest update on each running thread. Choose <strong>Working and review only</strong> to hide the outer columns.</p>
+          <a class="step-shot frame" href="images/focus.webp" data-image="Working · Focus the board">
+            <img src="images/focus.webp" width="1920" height="1080" loading="lazy"
+              alt="The View menu highlights Working and review only, with Compact cards selected.">
+          </a>
+        </article>
+        <article>
+          <h3>Review</h3>
+          <p>Approvals, questions, and unseen failures come first. Press <kbd>N</kbd> to open the next conversation for review. Press <kbd>Esc</kbd> to return.</p>
+          <a class="step-shot frame" href="images/review.webp" data-image="Review · Open the next request">
+            <img src="images/review.webp" width="1920" height="1080" loading="lazy"
+              alt="Next thread above a question about which theme to feature, followed by a completed run.">
+          </a>
+        </article>
+        <article>
+          <h3>Settled</h3>
+          <p>Drag a reviewed card into <strong>Settled</strong> to settle the thread in the app. Moving it back out reverses that change.</p>
+          <a class="step-shot frame" href="images/settle.webp" data-image="Settled · Put a reviewed thread away">
+            <img src="images/settle.webp" width="1600" height="900" loading="lazy"
+              alt="A user drags the reviewed Build the launch page card from Review to Settled.">
+          </a>
+        </article>
+      </div>
+      <a class="text-link" href="https://github.com/carlosrudriguez/threadwall/blob/main/docs/guide.md">Read the board guide <span aria-hidden="true">↗</span></a>
+    </section>
+
+    <section class="wrap section" id="films" aria-labelledby="films-title">
+      <h2 id="films-title">Threadwall in action</h2>
+      <div class="films">
+        <a href="reveal.mp4" data-film="From draft to Settled">
+          <div class="poster frame">
+            <img src="images/reveal.jpg" width="1280" height="720" alt="" loading="lazy">
+            <span class="play" aria-hidden="true">▶</span>
+          </div>
+          <h3>From draft to Settled <time datetime="PT35S">0:35</time></h3>
+          <p>Start a thread, answer a question, and move a reviewed card into Settled.</p>
+        </a>
+        <a href="features.mp4" data-film="Finding the right thread">
+          <div class="poster frame">
+            <img src="images/controls.webp" width="1920" height="1080" alt="" loading="lazy">
+            <span class="play" aria-hidden="true">▶</span>
+          </div>
+          <h3>Finding the right thread <time datetime="PT35S">0:35</time></h3>
+          <p>Filter by status, group by project, and use Next thread to pick up a waiting question.</p>
+        </a>
+      </div>
+      <p class="note">Both demos use fictional threads and staged interactions. English captions are available.</p>
+    </section>
+
+    <section class="wrap section install" id="download" aria-labelledby="download-title">
+      <div>
+        <h2 id="download-title">Get Threadwall</h2>
+        <p class="lead">Version 1.0.0 for <strong>T3 Code desktop 0.1.18</strong>.</p>
+        <div class="downloads">
+          <a href="https://github.com/carlosrudriguez/threadwall/releases/download/v1.0.0/Threadwall-1.0.0-macOS.zip">macOS <span>ZIP ↓</span></a>
+          <a href="https://github.com/carlosrudriguez/threadwall/releases/download/v1.0.0/Threadwall-1.0.0-Windows.zip">Windows <span>ZIP ↓</span></a>
+          <a href="https://github.com/carlosrudriguez/threadwall/releases/download/v1.0.0/Threadwall-1.0.0-Linux.zip">Linux <span>ZIP ↓</span></a>
+        </div>
+        <p class="note">Each download includes the board and all three optional themes. Installation works offline.</p>
+      </div>
+      <div>
+        <h3>Install the board</h3>
+        <ol>
+          <li>Extract the ZIP and double-click <strong>Install Threadwall</strong>.</li>
+          <li>Save any unsent work. In the desktop app, choose <strong>View → Use Custom Frontend…</strong> and select the folder the installer shows.</li>
+          <li>Choose <strong>Trust and Use</strong>. To change themes, open <strong>Settings → Appearance</strong>.</li>
+        </ol>
+        <p class="note">A custom frontend can read conversations and run commands. Only approve a folder you control and trust.</p>
+        <a class="text-link" href="https://github.com/carlosrudriguez/threadwall/blob/main/INSTALL.md">Installation and removal guide <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <div class="bar">
+      <a class="brand" href="#top"><img src="images/threadwall.svg" alt="" width="24" height="24">Threadwall</a>
+      <nav aria-label="Project">
+        <a href="https://github.com/carlosrudriguez/threadwall#privacy">Privacy</a>
+        <a href="https://github.com/carlosrudriguez/threadwall/blob/main/LICENSE">MIT licence</a>
+        <a href="https://github.com/carlosrudriguez/threadwall">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+    <p class="note">Threadwall is an independent, unofficial project. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.</p>
+  </footer>
+
+  <dialog aria-labelledby="media-title">
+    <div class="bar">
+      <h2 id="media-title"></h2>
+      <button type="button" id="zoom" hidden>Zoom in</button>
+      <button type="button" id="close" autofocus>Close <span aria-hidden="true">×</span></button>
+    </div>
+    <div id="viewer"></div>
+  </dialog>
+</body>
+</html>
