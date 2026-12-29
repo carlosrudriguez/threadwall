@@ -1,0 +1,25 @@
+{
+  "name": "threadwall",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "An unofficial thread board for the T3 Code desktop app, with optional themes",
+  "license": "MIT",
+  "author": "Carlos Rodríguez",
+  "homepage": "https://github.com/carlosrudriguez/threadwall#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/carlosrudriguez/threadwall.git"
+  },
+  "bugs": "https://github.com/carlosrudriguez/threadwall/issues",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "build": "node scripts/build.mjs",
+    "verify": "node scripts/build.mjs --verify",
+    "themes": "node scripts/build-themes.mjs --write",
+    "package": "node scripts/package.mjs"
+  }
+}

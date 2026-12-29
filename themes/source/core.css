@@ -1,0 +1,316 @@
+/** Threadwall's optional themes for T3 Code: a light table with hairlines, steel labels and corner brackets.
+   Shared by all three. scripts/build-themes.mjs supplies each palette. Orange is only for alerts and live work. */
+:root[data-theme-id] {
+  --radius: 2px !important;
+  --control-radius: 2px;
+  --font-sans: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+  /* A monospace runs wider than the stock face, so labels step down half a size. */
+  --text-xs: .71875rem; --text-sm: .8125rem; --text-base: .9375rem;
+  --glass-opacity: 100% !important; --glass-backdrop-filter: none; --surface-grain: none;
+  --wall-caps: .16em; --wall-small: .6875rem; --wall-speed: 140ms; --wall-ease: cubic-bezier(.2,.75,.26,1);
+  --wall-quiet: color-mix(in srgb, var(--wall-steel) 88%, var(--wall-base));
+  --wall-ink-line: color-mix(in srgb, var(--wall-ink) 60%, transparent);
+  --wall-glow: color-mix(in srgb, var(--wall-ink) 40%, transparent);
+  --wall-halo: 0 0 10px var(--wall-glow);
+  --wall-trace: 0 0 8px color-mix(in srgb, var(--wall-ink) 28%, transparent);
+  --wall-selected: inset 2px 0 var(--wall-ink), inset 0 0 0 1px var(--wall-ink-line);
+  --wall-outline: inset 0 0 0 1px var(--wall-line);
+  --wall-c: linear-gradient(var(--wall-tick), var(--wall-tick));
+  --wall-brackets:
+    var(--wall-c) 0 0 / 9px 1px no-repeat border-box, var(--wall-c) 0 0 / 1px 9px no-repeat border-box,
+    var(--wall-c) 100% 0 / 9px 1px no-repeat border-box, var(--wall-c) 100% 0 / 1px 9px no-repeat border-box,
+    var(--wall-c) 0 100% / 9px 1px no-repeat border-box, var(--wall-c) 0 100% / 1px 9px no-repeat border-box,
+    var(--wall-c) 100% 100% / 9px 1px no-repeat border-box, var(--wall-c) 100% 100% / 1px 9px no-repeat border-box;
+  --wall-rule2: linear-gradient(var(--wall-line), var(--wall-line)) 0 100% / 100% 1px no-repeat, linear-gradient(var(--wall-dim), var(--wall-dim)) 0 calc(100% - 3px) / 100% 1px no-repeat;
+  --wall-frame: var(--wall-line); --wall-fill: var(--wall-panel);
+
+  /* App tokens the colour roles do not reach. */
+  --success: var(--wall-good); --success-foreground: var(--wall-good);
+  --info: var(--wall-info); --info-foreground: var(--wall-info);
+  --app-scrollbar-thumb: var(--wall-line); --app-scrollbar-thumb-hover: var(--wall-ink);
+  --stage-art-top: color-mix(in srgb, var(--wall-ink) 26%, var(--wall-rail)); --stage-art-mid: color-mix(in srgb, var(--wall-ink) 12%, var(--wall-rail)); --stage-art-bottom: var(--wall-rail);
+  --stage-art-highlight: var(--wall-value); --stage-art-secondary: var(--wall-tick); --stage-art-tertiary: var(--wall-steel); --stage-art-line: var(--wall-tick);
+  --stage-art-celeste-highlight: var(--wall-value); --stage-art-celeste-secondary: var(--wall-tick); --stage-art-violet-highlight: var(--wall-steel); --stage-art-grid-line: var(--wall-tick);
+  --stage-night-top: var(--stage-art-top); --stage-night-mid: var(--stage-art-mid); --stage-night-bottom: var(--wall-rail);
+  --stage-night-highlight: var(--wall-tick); --stage-night-secondary: var(--wall-steel); --stage-night-tertiary: var(--wall-edge); --stage-night-line: var(--wall-tick);
+  --stage-night-glow-highlight: var(--wall-edge); --stage-night-glow-secondary: var(--wall-line); --stage-night-sparkle: var(--wall-value);
+
+  /* Context chips: info for references, note for skills and reviews, green, cream and orange for state. */
+  --context-chip-image: var(--wall-info) !important; --context-chip-file: var(--wall-info) !important; --context-chip-mention: var(--wall-info) !important;
+  --context-chip-thread: var(--wall-info) !important; --context-chip-citation: var(--wall-info) !important; --context-chip-doc-word: var(--wall-info) !important;
+  --context-chip-skill: var(--wall-note) !important; --context-chip-review-comment: var(--wall-note) !important; --context-chip-pull-request: var(--wall-note) !important;
+  --context-chip-pr-merged: var(--wall-note) !important; --context-chip-doc-epub: var(--wall-note) !important; --context-chip-pr-draft: var(--wall-steel) !important;
+  --context-chip-terminal: var(--wall-good) !important; --context-chip-environment: var(--wall-good) !important; --context-chip-pr-open: var(--wall-good) !important; --context-chip-doc-spreadsheet: var(--wall-good) !important;
+  --context-chip-element: var(--wall-cream) !important; --context-chip-preview-annotation: var(--wall-cream) !important; --context-chip-model: var(--wall-cream) !important; --context-chip-doc-slides: var(--wall-cream) !important;
+  --context-chip-video: var(--wall-alert) !important; --context-chip-doc-pdf: var(--wall-alert) !important; --context-chip-pr-closed: var(--wall-alert) !important;
+
+  accent-color: var(--wall-ink);
+  & ::selection { background: var(--wall-ink); color: var(--wall-on-ink); }
+
+  /* Status hues that the app writes as fixed palette colours. */
+  & :is([class*="dark:text-blue-300"], [class*="dark:bg-blue-300"], [class*="dark:text-sky-300"], [class*="dark:bg-sky-300"], [class*="dark:text-teal-300"], [class*="dark:text-indigo-300"], .chat-markdown [class*="-blue-"]) {
+    --color-blue-400: var(--wall-info); --color-blue-500: var(--wall-info); --color-blue-600: var(--wall-info); --color-blue-700: var(--wall-info);
+    --color-sky-300: var(--wall-info); --color-sky-400: var(--wall-info); --color-sky-500: var(--wall-info); --color-sky-600: var(--wall-info); --color-sky-700: var(--wall-info);
+    --color-teal-300: var(--wall-info); --color-teal-400: var(--wall-info); --color-teal-500: var(--wall-info); --color-teal-600: var(--wall-info);
+    --color-indigo-300: var(--wall-info); --color-indigo-400: var(--wall-info); --color-indigo-500: var(--wall-info); --color-indigo-600: var(--wall-info);
+  }
+  & :is([class*="dark:text-violet-300"], [class*="dark:bg-violet-300"], [class*="dark:text-purple-300"], [class*="dark:text-fuchsia-300"], .chat-markdown [class*="-purple-"]) {
+    --color-violet-300: var(--wall-note); --color-violet-400: var(--wall-note); --color-violet-500: var(--wall-note); --color-violet-600: var(--wall-note); --color-violet-700: var(--wall-note);
+    --color-purple-400: var(--wall-note); --color-purple-500: var(--wall-note); --color-purple-600: var(--wall-note);
+    --color-fuchsia-300: var(--wall-note); --color-fuchsia-400: var(--wall-note); --color-fuchsia-500: var(--wall-note); --color-fuchsia-600: var(--wall-note);
+  }
+  & :is([class*="dark:text-emerald-300"], [class*="dark:bg-emerald-300"], .chat-markdown [class*="-emerald-"]) {
+    --color-emerald-300: var(--wall-good); --color-emerald-400: var(--wall-good); --color-emerald-500: var(--wall-good); --color-emerald-600: var(--wall-good); --color-emerald-700: var(--wall-good);
+  }
+  & :is([class*="dark:text-amber-300"], [class*="dark:bg-amber-300"], .chat-markdown [class*="-amber-"]) {
+    --color-amber-300: var(--wall-warn); --color-amber-400: var(--wall-warn); --color-amber-500: var(--wall-warn); --color-amber-600: var(--wall-warn); --color-amber-700: var(--wall-warn);
+  }
+  & :is([class*="dark:text-red-300"], [class*="dark:bg-red-300"], [class*="dark:text-rose-300"], .chat-markdown [class*="-red-"]) {
+    --color-red-300: var(--wall-alert); --color-red-400: var(--wall-alert); --color-red-500: var(--wall-alert); --color-red-600: var(--wall-alert); --color-red-700: var(--wall-alert);
+    --color-rose-300: var(--wall-alert); --color-rose-400: var(--wall-alert); --color-rose-500: var(--wall-alert); --color-rose-600: var(--wall-alert); --color-rose-700: var(--wall-alert);
+  }
+
+  /* Atmosphere: faint scanlines over the window, a dot grid behind the conversation. */
+  --wall-crt: repeating-linear-gradient(0deg, var(--wall-scanline) 0 1px, transparent 1px 3px);
+  & body::after {
+    content: ""; position: fixed; inset: 0; z-index: 2147483647; pointer-events: none;
+    background: var(--wall-crt);
+  }
+  & [data-workspace-area="conversation"] {
+    background: radial-gradient(circle at 1px 1px, var(--wall-dot) 1px, transparent 1.3px) 12px 12px / 24px 24px var(--wall-base);
+  }
+
+  /* Square every large radius; pills become 2px plates. Dots, avatars and spinners stay round. */
+  & :is(.rounded-xl, .rounded-2xl, .rounded-3xl) { border-radius: 0; }
+  & :is(button, a, input, [role="button"], [data-slot="badge"], [data-slot="voice-input-pill"]).rounded-full { border-radius: 2px; }
+
+  /* Sidebar. */
+  & [data-slot="sidebar-inner"] { background: var(--wall-rail); border-color: var(--wall-line); }
+  & [data-app-sidebar] { border-color: var(--wall-line) !important; }
+  & [data-slot="sidebar-rail"]:hover::after { background: var(--wall-ink); }
+  & [data-sidebar-row] { --info-foreground: var(--wall-alert-text); border-radius: 0; }
+  & :is([data-sidebar-row], [data-slot="sidebar-menu-button"]):not([aria-current="page"], [aria-current="true"], [data-active="true"]):hover { background: var(--wall-wash); box-shadow: var(--wall-outline); color: var(--wall-value); }
+  & :is([data-sidebar-row], [data-settings-section])[aria-current]:not([aria-current="false"]),
+  & [data-slot="sidebar-menu-button"][data-active="true"] {
+    background: var(--wall-wash-strong); color: var(--wall-value); box-shadow: var(--wall-selected); --tw-ring-shadow: 0 0 #0000;
+  }
+  & [data-slot="sidebar-menu-button"] { border-radius: 0; }
+  & h3[id^="settings-nav-group-"]:not(.sr-only) { background: var(--wall-rule2); padding-bottom: .5rem; margin-bottom: .25rem; }
+  & [data-slot="project-monogram"] rect { rx: 1px; ry: 1px; }
+
+  /* Tiny wide-tracked labels. */
+  & :is(h3[id^="settings-nav-group-"], [data-slot="command-group-label"], [data-slot="autocomplete-group-label"], [data-slot="menu-label"], [data-slot="select-group-label"], [data-slot="select-label"], [data-settings-scroll-target] > div > h2, [data-settings-scroll-target] > h2 > button) {
+    color: var(--wall-steel); font-size: var(--wall-small); font-weight: 400; letter-spacing: var(--wall-caps); text-transform: uppercase;
+  }
+  & :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"], [data-slot="sheet-title"], [data-slot="popover-title"]):not(.sr-only) {
+    color: var(--wall-value); font-size: var(--wall-label, .8125rem); font-weight: 400; letter-spacing: .12em; text-transform: uppercase;
+  }
+  & [data-slot="empty-title"] { color: var(--wall-value); font-weight: 400; letter-spacing: .04em; }
+  & [data-slot="menu-label"] { background: var(--wall-rule2); padding-bottom: .5rem; margin-bottom: .25rem; }
+
+  /* Header and panels. */
+  & [data-chat-header] { background: var(--wall-base); box-shadow: inset 0 -1px var(--wall-line); }
+  & [data-chat-header] h2 { color: var(--wall-value); font-weight: 400; letter-spacing: .04em; }
+  /* The right panel shares the sidebar's ground, so the scanlines read the same on both sides. No dot grid here. */
+  & [data-preview-panel-mode] { --wall-base: var(--wall-rail); --wall-dot: transparent; --background: var(--wall-rail); --toolbar-background: var(--wall-rail); --code-background: var(--wall-rail); }
+  & [data-right-panel-tabbar] { background: var(--wall-rail); box-shadow: inset 0 -1px var(--wall-line); }
+  & [data-active-tab] { border-radius: 0; color: var(--wall-steel); }
+  & [data-active-tab]:hover { background: var(--wall-wash); color: var(--wall-value); }
+  & :is([data-active-tab="true"], [data-selected-tab="true"]) { background: var(--wall-wash); box-shadow: inset 0 1px var(--wall-ink); color: var(--wall-value); }
+  & [data-surface-subheader] { border-color: var(--wall-line); }
+  & [data-thread-terminal-drawer] { border-color: var(--wall-line); }
+
+  /* Buttons: outlined rectangles, solid ink for the primary action. */
+  & :is([data-slot="button"], [data-slot="toggle"], [data-slot="select-trigger"], [data-slot="badge"], [data-slot="inline-button"]) { border-radius: 2px; }
+  & :is([data-slot="button"], [data-slot="toggle"], [data-slot="select-trigger"], [data-slot="checkbox"], [data-slot="radio"], [data-slot="input-control"], [data-slot="textarea-control"], [data-slot="number-field-group"], [data-slot="input-group"])::before { box-shadow: none !important; border-radius: inherit; }
+  & [data-slot="button"] { box-shadow: none; font-weight: 400; text-transform: uppercase; }
+  /* Buttons that carry names, branches and paths keep their own case. */
+  & :is([data-slot="composer-context-strip"], [data-right-panel-surface-content], [data-timeline-row-kind], [data-thread-details-card], [data-slot="command-list"], [data-slot="popover-popup"], [data-file-breadcrumbs], [data-draft-project-trigger], [data-slot="sidebar"]) [data-slot="button"] { text-transform: none; }
+  & [data-slot="button"].border-input { background: transparent; border-color: var(--wall-line); color: var(--wall-text); }
+  & [data-slot="button"].bg-primary { background: var(--wall-ink); border-color: var(--wall-ink); color: var(--wall-on-ink); }
+  & [data-slot="button"]:is(.bg-destructive, [class~="bg-destructive/90"]), & button:is(.bg-destructive, [class~="bg-destructive/90"]) { background: var(--wall-alert); border-color: var(--wall-alert); color: var(--wall-on-ink); box-shadow: none; }
+  & [data-slot="button"].bg-secondary { background: transparent; border-color: var(--wall-line); color: var(--wall-text); }
+  & [data-slot="button"].text-destructive-foreground { color: var(--wall-alert-text); }
+  & :is([data-slot="button"], [data-slot="select-trigger"]):not(.bg-primary, .bg-destructive, [class~="bg-destructive/90"], .bg-message-action, [class~="bg-black/70"], .text-destructive-foreground, :disabled, [aria-disabled="true"]):is(:hover, [data-popup-open], [data-pressed]) {
+    background: var(--wall-wash); border-color: var(--wall-ink); color: var(--wall-value); box-shadow: var(--wall-halo);
+  }
+  & [data-slot="button"].border-transparent:not(.bg-primary, .bg-secondary, .bg-message-action, [class~="bg-black/70"], .text-destructive-foreground, :disabled, [aria-disabled="true"]):is(:hover, [data-popup-open], [data-pressed]) { border-color: var(--wall-line); }
+  & [data-slot="button"].bg-warning-surface:not(:disabled):is(:hover, [data-popup-open], [data-pressed]) { background: color-mix(in srgb, var(--wall-warn) 18%, transparent); border-color: var(--wall-warn); color: var(--wall-warn); box-shadow: 0 0 10px color-mix(in srgb, var(--wall-warn) 40%, transparent); }
+  & [data-slot="button"].text-destructive-foreground:not(:disabled):hover { background: color-mix(in srgb, var(--wall-alert) 12%, transparent); border-color: var(--wall-alert); box-shadow: 0 0 10px color-mix(in srgb, var(--wall-alert) 40%, transparent); }
+  & :is([data-slot="button"].bg-primary, button.bg-message-action):not(:disabled):hover { background: var(--wall-ink-hover); box-shadow: var(--wall-halo); }
+  & button:is(.bg-destructive, [class~="bg-destructive/90"]):not(:disabled):hover { box-shadow: 0 0 10px color-mix(in srgb, var(--wall-alert) 45%, transparent); filter: brightness(1.08); }
+  & button.bg-message-action { box-shadow: none; }
+  & [data-chat-header] :is([data-slot="button"], [data-slot="menu-trigger"], [data-toolbar-control]) { background: transparent; border-color: var(--wall-line); }
+  & [data-chat-header] :is([data-slot="button"], [data-slot="menu-trigger"], [data-toolbar-control]):is(:hover, [data-pressed], [data-popup-open]) { background: var(--wall-wash); border-color: var(--wall-ink); }
+
+  /* Toggles and segments. */
+  & [data-slot="toggle"] { box-shadow: none; font-weight: 400; }
+  & [data-slot="toggle"].border-input { background: transparent; border-color: var(--wall-line); }
+  & [data-slot="toggle"]:not([data-pressed], :disabled):hover { background: var(--wall-wash); color: var(--wall-value); box-shadow: var(--wall-outline); }
+  & [data-slot="toggle"][data-pressed], & :is([data-slot="popover-popup"], [data-slot="menu-popup"], .dropdown-glass) button[role="radio"][data-checked]:not([data-slot="radio"]) {
+    background: color-mix(in srgb, var(--wall-steel) 28%, transparent); color: var(--wall-value); box-shadow: inset 0 0 0 1px var(--wall-value);
+  }
+
+  /* Switch, checkbox, radio. */
+  & [data-slot="switch"] { border-radius: 2px; background: transparent; box-shadow: var(--wall-outline); }
+  & [data-slot="switch"] [data-slot="switch-thumb"] { border-radius: 1px !important; background: var(--wall-steel); box-shadow: none; }
+  & [data-slot="switch"]:not([data-disabled]):hover { box-shadow: inset 0 0 0 1px var(--wall-ink), var(--wall-halo); }
+  & [data-slot="switch"][data-checked] { background: var(--wall-ink); box-shadow: none; }
+  & [data-slot="switch"][data-checked] [data-slot="switch-thumb"] { background: var(--wall-on-ink); }
+  & [data-slot="menu-checkbox-item"] > .rounded-full { border-radius: 2px; background: transparent; box-shadow: var(--wall-outline); }
+  & [data-slot="menu-checkbox-item"] > .rounded-full > span { border-radius: 1px !important; background: var(--wall-steel); box-shadow: none; }
+  & [data-slot="menu-checkbox-item"][data-checked] > .rounded-full { background: var(--wall-ink); box-shadow: none; }
+  & [data-slot="menu-checkbox-item"][data-checked] > .rounded-full > span { background: var(--wall-on-ink); }
+  & [data-slot="checkbox"] { border-radius: 1px; background: transparent; border-color: var(--wall-edge); box-shadow: none; }
+  & [data-slot="checkbox-indicator"] { border-radius: 1px; }
+  & [data-slot="radio"] { background: transparent; border-color: var(--wall-edge); box-shadow: none; }
+  & :is([data-slot="checkbox"], [data-slot="radio"]):not([data-disabled]):hover { border-color: var(--wall-ink); box-shadow: var(--wall-halo); }
+
+  /* Fields. */
+  & :is([data-slot="input-control"], [data-slot="textarea-control"], [data-slot="number-field-group"], [data-slot="input-group"], [data-slot="select-trigger"]) { border-radius: 0; border-color: var(--wall-line); background: var(--wall-field); box-shadow: none; caret-color: var(--wall-ink); }
+  & [data-slot="select-trigger"] { border-radius: 2px; background: transparent; }
+  & :is([data-slot="input-control"], [data-slot="textarea-control"], [data-slot="number-field-group"], [data-slot="input-group"]):not(:has([aria-invalid="true"]), [data-slot="input-group"] *, [data-command-palette] *, [data-model-picker-content] *, [data-slot="sidebar"] *):focus-within { border-color: var(--wall-ink); box-shadow: var(--wall-halo); }
+  & [data-slot="input-group"] :is([data-slot="input-control"], [data-slot="textarea-control"]) { background: transparent; }
+  & :is([data-slot="input-control"], [data-slot="textarea-control"]):has([aria-invalid="true"]) { border-color: var(--wall-alert); }
+  & :is(input, textarea)::placeholder { color: var(--wall-quiet); opacity: 1; }
+  & :is([data-command-palette], [data-model-picker-content], [data-slot="sidebar"]) :is([data-slot="input-control"], [data-slot="input-group"]) { background: transparent; }
+
+  /* Small furniture. */
+  /*@earth*/& .text-primary { color: var(--wall-link); }
+  & [data-slot="kbd"] { background: transparent; border: 0; border-radius: 0; box-shadow: var(--wall-outline); color: var(--wall-steel); font-weight: 400; }
+  & [data-slot="menu-shortcut"] { color: var(--wall-steel); }
+  & [data-slot="badge"] { font-weight: 400; }
+  & [data-slot="badge"]:is(.bg-secondary, .bg-background) { background: transparent; border-color: var(--wall-line); color: var(--wall-value); }
+  & [data-slot="skeleton"] { border-radius: 0; background: var(--wall-wash); }
+  & [data-slot="scroll-area-thumb"] { border-radius: 0; background: var(--wall-line); }
+  & [data-slot="scroll-area-thumb"]:is(:hover, :active) { background: var(--wall-ink); }
+  & ::-webkit-scrollbar-thumb { border-radius: 0 !important; background-color: var(--wall-line); }
+  & ::-webkit-scrollbar-thumb:hover { background-color: var(--wall-ink); }
+  & ::-webkit-scrollbar-corner { background: transparent; }
+
+  /* Framed surfaces: a hairline with brighter corner brackets. */
+  & :is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"], [data-slot="command-overlay-popup"], [data-slot="sheet-popup"], [data-slot="popover-popup"], [data-slot="menu-popup"], [data-slot="menu-sub-content"], [data-slot="select-popup"], [data-slot="combobox-popup"], [data-slot="autocomplete-popup"], [data-slot="preview-card-popup"], [data-slot="toast-popup"], [data-thread-details-card], [data-thread-find-bar] [role="search"], .dialog-glass, .dropdown-glass):not([data-app-modal], [data-slot="tooltip-popup"]) {
+    border: 1px solid transparent !important; border-radius: 0 !important; backdrop-filter: none !important;
+    background: var(--wall-brackets), linear-gradient(var(--wall-fill), var(--wall-fill)) padding-box, linear-gradient(var(--wall-frame), var(--wall-frame)) border-box !important;
+    box-shadow: var(--wall-depth) !important;
+  }
+  & [data-app-modal] { border-radius: 0; }
+  & :is([data-slot$="-popup"], [data-slot$="-content"])::before { box-shadow: none !important; border-radius: 0 !important; }
+  & [data-slot="settings-group"].border, & :is(.chat-markdown, .composer-tiptap) .chat-markdown-codeblock {
+    border: 1px solid transparent; border-radius: 0; box-shadow: none;
+    background: var(--wall-brackets), linear-gradient(var(--wall-fill), var(--wall-fill)) padding-box, linear-gradient(var(--wall-frame), var(--wall-frame)) border-box;
+  }
+  /* Board columns keep the corner brackets and hairline, with the board grid visible inside. */
+  & .kb-board .kb-lane {
+    background: transparent;
+    border-color: var(--wall-frame);
+    @supports (background-clip: border-area) {
+      border-color: transparent;
+      background: var(--wall-brackets), linear-gradient(var(--wall-frame), var(--wall-frame)) border-box;
+      background-clip: border-area;
+    }
+  }
+  /* Stop the window overlay at the board and keep the same scanlines on the cards. */
+  & .kb-root:not([hidden]) > .kb-board { anchor-name: --wall-board; }
+  & body:has([data-threadwall-board])::after {
+    bottom: anchor(--wall-board top, 0px);
+    background-attachment: fixed;
+  }
+  @media (forced-colors: none) {
+    & .kb-board .kb-face::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: var(--wall-crt) fixed;
+    }
+  }
+  & :is([data-slot="command-list"], [data-slot="command-footer"], [data-slot="dialog-footer"], [data-slot="alert-dialog-footer"], [data-slot="dialog-header"]) { border-color: var(--wall-dim); }
+  & :is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"], [data-slot="command-footer"]) { border-radius: 0; background: transparent; }
+  & :is([data-model-picker-sidebar], [data-model-picker-effort]) { background: var(--wall-rail); border-color: var(--wall-dim); }
+  & [data-model-picker-selected-indicator] { background: var(--wall-ink); border-radius: 0; }
+  & :is([data-slot="dialog-backdrop"], [data-slot="alert-dialog-backdrop"], [data-slot="command-dialog-backdrop"], [data-slot="sheet-backdrop"]) { background: var(--wall-backdrop); backdrop-filter: none; }
+  & [data-slot="tooltip-popup"] { border: 1px solid var(--wall-ink) !important; border-radius: 0 !important; background: var(--wall-panel) !important; color: var(--wall-value); box-shadow: var(--wall-depth), var(--wall-trace) !important; }
+  & [data-slot="toast-popup"][data-type="error"] { --wall-frame: var(--wall-alert); }
+  & [data-slot="toast-popup"][data-type="warning"] { --wall-frame: var(--wall-warn); }
+  & [data-slot="toast-popup"][data-type="success"] { --wall-frame: var(--wall-good); }
+  & .alert-glass { border-radius: 0; backdrop-filter: none; }
+
+  /* Menus and lists. */
+  & :is([data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="menu-sub-trigger"], [data-slot="select-item"], [data-slot="autocomplete-item"], [data-slot="combobox-item"], [data-slot="command-item"], [data-effort-row]) { border-radius: 0; }
+  & :is([data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="menu-sub-trigger"], [data-slot="select-item"], [data-slot="autocomplete-item"], [data-slot="combobox-item"], [data-slot="command-item"]):not([data-disabled]):is([data-highlighted], [data-active="true"], [data-popup-open], :focus-visible),
+  & :is([data-model-picker-content], [data-model-picker-effort]) [data-highlighted]:not([data-disabled]), & [data-effort-row]:is(:hover, :focus-visible, [aria-checked="true"]) {
+    background: var(--wall-wash-strong) !important; color: var(--wall-value); box-shadow: var(--wall-selected);
+  }
+  & [data-slot="menu-item"][data-variant="destructive"] { color: var(--wall-alert-text); }
+  & [data-slot="menu-item"][data-variant="destructive"][data-highlighted] { background: color-mix(in srgb, var(--wall-alert) 14%, transparent) !important; color: var(--wall-alert-text); box-shadow: inset 2px 0 var(--wall-alert), inset 0 0 0 1px color-mix(in srgb, var(--wall-alert) 60%, transparent); }
+  & :is([data-slot="menu-separator"], [data-slot="select-separator"]) { background: var(--wall-dim); }
+
+  /* Composer: a hairline frame that glows on focus. The app draws the frame on ::after and the fill on ::before. */
+  & [data-slot="composer-shell"], & [data-chat-composer-stack] div:has(> [data-slot="composer-shell"]) { border-radius: 0; }
+  & :is([data-slot="composer-shell"], [data-slot="composer-host"])::before { border-radius: 0; background-color: var(--wall-field); backdrop-filter: none; }
+  & :is([data-slot="composer-host"], [data-chat-composer-main-surface]) {
+    --chat-composer-outline: var(--wall-line); --chat-composer-contrast-outline: var(--wall-line); --chat-composer-highlight: transparent;
+    border-radius: 0; box-shadow: none; caret-color: var(--wall-ink);
+  }
+  & :is([data-slot="composer-host"], [data-chat-composer-main-surface])::after {
+    border: 1px solid transparent; box-shadow: none; transition: box-shadow var(--wall-speed) var(--wall-ease);
+    background: var(--wall-brackets), linear-gradient(var(--wall-frame), var(--wall-frame)) border-box;
+    mask: linear-gradient(#000, #000) padding-box exclude, linear-gradient(#000, #000) border-box;
+  }
+  & [data-slot="composer-host"]:hover { --wall-frame: var(--wall-edge); }
+  & [data-slot="composer-host"]:focus-within { --wall-frame: var(--wall-ink); --wall-tick: var(--wall-ink); box-shadow: var(--wall-halo); }
+  & [data-slot="composer-context-strip"] { background: var(--wall-rail) !important; backdrop-filter: none; border-radius: 0; box-shadow: var(--wall-outline); padding-bottom: .25rem; }
+  & [data-composer-banner-surface] { border-radius: 0; }
+  & :is([data-composer-command-drawer], [data-composer-stash-drawer]) { background: var(--wall-panel) !important; border-color: var(--wall-line); border-radius: 0; backdrop-filter: none; }
+  & :is([data-chat-provider-model-picker-label], [data-composer-control-label]) { color: var(--wall-steel); text-transform: uppercase; }
+  & [data-composer-command-drawer] [aria-selected="true"] { background: var(--wall-wash-strong); box-shadow: var(--wall-selected); }
+
+  /* Conversation. */
+  & [data-user-message-bubble] { border: 1px solid var(--wall-line); border-inline-end: 2px solid var(--wall-ink); border-radius: 0; background: var(--message-surface); color: var(--wall-value); }
+  & [data-user-message-bubble] .bg-message { border-radius: 0; }
+  & .chat-markdown :is(h1, h2, h3, h4, strong) { color: var(--wall-value); }
+  & :is(.chat-markdown, .composer-tiptap) h1 { font-weight: 400; letter-spacing: .04em; }
+  & .chat-markdown :is(h2, h3) { font-size: .875rem; letter-spacing: .12em; text-transform: uppercase; }
+  & .chat-markdown h3 { font-size: .8125rem; }
+  & .chat-markdown :is(h2, h3) :is(code, a) { text-transform: none; letter-spacing: 0; }
+  & .chat-markdown :not(pre) > code { background: var(--wall-wash); border-color: transparent; border-radius: 0; color: var(--wall-value); }
+  & .chat-markdown a:not(.chat-markdown-file-link, :has([data-slot="context-chip-label"])) { color: var(--wall-link); text-decoration: underline; text-decoration-color: var(--wall-ink-line); text-underline-offset: 3px; }
+  & .chat-markdown a:not(.chat-markdown-file-link, :has([data-slot="context-chip-label"])):hover { background-image: none; color: var(--wall-value); }
+  & .chat-markdown li::marker { color: var(--wall-steel); }
+  & .chat-markdown blockquote { border-inline-start: 2px solid var(--wall-ink); color: var(--wall-steel); }
+  & .chat-markdown thead th { color: var(--wall-steel); font-size: var(--wall-small); font-weight: 400; letter-spacing: .08em; text-transform: uppercase; border-color: var(--wall-line); }
+  & .chat-markdown tbody td { border-color: var(--wall-dim); }
+  & .chat-markdown hr { border-color: var(--wall-line); }
+  & .chat-markdown pre { border-radius: 0; }
+  & .chat-markdown .chat-markdown-codeblock { --wall-fill: var(--wall-field); }
+  & .chat-markdown .chat-markdown-codeblock:focus-within { --wall-frame: var(--wall-ink); }
+  & .chat-markdown .chat-markdown-codeblock-header { background: transparent; border-color: var(--wall-dim); color: var(--wall-steel); }
+  & [data-markdown-alert] { border-radius: 0; }
+
+  /* Live work is the one place orange speaks, with a block cursor. */
+  & .live-tool-shine { color: var(--wall-alert); } & .live-tool-shine > .live-activity-focus { display: none; }
+  & [data-thread-now-line], & [data-timeline-row-kind="working"] { color: var(--wall-alert); }
+  & [data-thread-now-line][role="status"]::after { content: "" / ""; flex: none; width: .6em; height: 1.15em; margin-inline-start: .5em; background: var(--wall-alert); }
+
+  /* Motion and focus. */
+  & :is(button, [role="tab"], [role="option"], [data-slot="menu-item"], [data-sidebar-row]) { transition-property: color, background-color, border-color, box-shadow, opacity, filter; transition-duration: var(--wall-speed); transition-timing-function: var(--wall-ease); }
+  & :is([data-slot="button"], [data-slot="toggle"], [data-slot="select-trigger"], [data-slot="switch"], [data-slot="checkbox"], [data-slot="radio"], [data-slot="inline-button"], button.bg-message-action):focus-visible { outline: 1px solid var(--wall-ink); outline-offset: 2px; box-shadow: var(--wall-halo); }
+  & :is([data-sidebar-row], [data-settings-section], [data-active-tab]):focus-visible { outline: 1px solid var(--wall-ink); outline-offset: -1px; }
+  & [data-workspace-keyboard-focus]:focus { outline-width: 1px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme-id] [data-thread-now-line][role="status"]::after { animation: wall-blink 1.05s steps(1) infinite; }
+}
+@keyframes wall-blink { 50% { opacity: 0; } }
+
+/* New thread headline. */
+:root[data-theme-id] h1:has([data-draft-project-trigger]) { color: var(--wall-value); font-weight: 400; letter-spacing: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme-id] :is(button, [role="tab"], [role="option"], [data-slot="menu-item"], [data-sidebar-row], [data-slot="composer-host"]) { transition-duration: 0s; }
+}
+@media (forced-colors: active) {
+  :root[data-theme-id] {
+    & body::after { display: none; }
+    & :is([aria-current="page"], [aria-checked="true"], [data-pressed], [data-active-tab="true"]) { outline: 1px solid Highlight; outline-offset: -1px; }
+  }
+}

@@ -1,0 +1,384 @@
+/**
+ * Threadwall uses the host's surface, contrast, accent, type and density tokens, and its theme hooks.
+ * Each lane scrolls independently and narrow containers snap between lanes.
+ * The board and T3's conversation each fill the window, and only one is ever shown.
+ */
+/* The board owns the whole window: no sidebar, no reserved width and no handle to drag it back. */
+[data-threadwall-board] > :is([data-slot="sidebar"], [data-slot="sidebar-restore-edge"]) { display: none; }
+[data-threadwall-board] .kb-root > header {
+  padding-inline-start: max(var(--workspace-gutter-start), var(--workspace-controls-left));
+}
+/* Beside T3's sidebar toggle while its sidebar is collapsed. Page titles start after it. */
+.kb-collapsed {
+  position: fixed;
+  z-index: 50;
+  inset-block-start: var(--workspace-controls-top);
+  inset-inline-start: calc(var(--workspace-controls-left) + var(--workspace-titlebar-control-size) + var(--spacing, 0.25rem));
+  display: flex;
+  align-items: center;
+  height: var(--workspace-topbar-height);
+  -webkit-app-region: no-drag;
+}
+[data-sidebar-drag-state="expanded"] .kb-collapsed { display: none; }
+@media (width >= 48rem) {
+  [data-sidebar-state="collapsed"] .kb-content {
+    --workspace-titlebar-content-left: calc(var(--workspace-controls-left) + 2 * var(--workspace-titlebar-control-size)
+      + var(--spacing, 0.25rem) + var(--workspace-titlebar-control-gap));
+  }
+}
+.kb-thread {
+  --kb-lead: var(--workspace-gutter-start);
+  --kb-back: 12rem;
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100dvh;
+}
+/* The way back clears the window buttons and sidebar toggle, as T3's headers do. */
+[data-sidebar-state="collapsed"]:not([data-sidebar-drag-state="expanded"]) .kb-thread,
+[data-sidebar-drag-state="collapsed"] .kb-thread {
+  --kb-lead: var(--workspace-titlebar-content-left);
+}
+@media (width < 48rem) {
+  .kb-thread { --kb-back: 8.75rem; }
+  .kb-back-to { display: none; }
+  [data-sidebar-state="expanded"] .kb-thread { --kb-lead: var(--workspace-titlebar-content-left); }
+}
+.kb-back, .kb-back-guard {
+  position: absolute;
+  inset-block-start: var(--workspace-controls-top);
+  inset-inline-start: var(--kb-lead);
+  width: var(--kb-back);
+  height: var(--workspace-topbar-height);
+  -webkit-app-region: no-drag;
+}
+.kb-back { z-index: 1; display: flex; align-items: center; }
+.kb-back-guard { pointer-events: none; }
+.kb-thread [data-chat-header],
+.kb-thread [data-chat-column-maximized-away="true"] ~ * [data-right-panel-tabbar] {
+  padding-inline-start: calc(var(--kb-lead) + var(--kb-back));
+}
+/* Above T3's own utilities, yet below its themes, whose rules belong to no layer. */
+@layer theme, base, clerk, components, utilities, threadwall;
+@layer threadwall {
+  .kb-root {
+    --kb-unit: var(--spacing, 0.25rem);
+    --kb-gap: calc(3 * var(--kb-unit));
+    --kb-small: calc(2 * var(--kb-unit));
+    --kb-radius: var(--radius-lg, var(--radius));
+    --kb-subtle: var(--contrast-muted-foreground, var(--muted-foreground));
+    --kb-line: color-mix(in srgb, var(--foreground) 11%, transparent);
+    --kb-card: var(--card);
+    --kb-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 5%, transparent);
+    --kb-weight: 550;
+    --kb-size: var(--text-sm, 0.875rem);
+    --kb-caption: var(--text-xs, 0.75rem);
+    --kb-ring: 2px solid var(--ring);
+    --kb-min: 14rem;
+    --kb-gutter: var(--workspace-gutter);
+    container: threadwall / inline-size;
+    position: relative;
+    isolation: isolate;
+    color: var(--foreground);
+  }
+  [data-theme-id] .kb-root {
+    --kb-line: var(--contrast-border);
+    /* Themes often give a lane and a card the same surface, so the border colour tells them apart. */
+    --kb-card: color-mix(in srgb, var(--border) 20%, var(--card));
+    --kb-shadow: 0 0 transparent;
+    --kb-weight: var(--font-weight-medium, 500);
+  }
+  /* Empty boxes behind the page, which carry the theme's conversation header and background. */
+  .kb-root > header { position: relative; isolation: isolate; }
+  .kb-bar, .kb-backdrop { position: absolute; inset: 0; z-index: -1; }
+  .kb-backdrop { inset-block-start: var(--workspace-topbar-height); }
+
+  .kb-tools, .kb-notice {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--kb-small);
+    padding: var(--kb-unit) var(--kb-gutter) var(--kb-gap);
+    font-size: var(--kb-caption);
+  }
+  /* A themed header can end in a line, which needs room below it. */
+  [data-theme-id] .kb-tools { padding-block-start: var(--kb-gap); }
+  .kb-tools .kb-project { max-width: min(44cqw, 18rem); }
+  .kb-search { flex: 1 1 10rem; height: calc(7 * var(--kb-unit)); }
+  .kb-filters {
+    /* A second row, which leaves room for Next thread at its end. */
+    order: 1;
+    flex: 1 0 calc(100% - 36 * var(--kb-unit));
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--kb-unit);
+  }
+  .kb-filters [aria-pressed="true"] {
+    color: var(--accent-foreground);
+    background: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--ring);
+  }
+  .kb-next { order: 1; margin-inline-start: auto; }
+  .kb-next kbd { color: var(--kb-subtle); }
+  .kb-group {
+    padding: var(--kb-unit) var(--kb-unit) 0;
+    overflow-wrap: anywhere;
+    font-weight: var(--kb-weight);
+    font-size: var(--kb-caption);
+  }
+  .kb-elapsed {
+    display: flex;
+    gap: var(--kb-small);
+    flex-wrap: wrap;
+    font-size: var(--kb-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--kb-subtle);
+  }
+  .kb-elapsed span + span { color: var(--warning-foreground); }
+  .kb-board {
+    --kb-column: minmax(var(--kb-min), 1fr);
+    --kb-rail: calc(12 * var(--kb-unit));
+    display: grid;
+    grid-template-columns: var(--kb-todo, var(--kb-column)) repeat(2, var(--kb-column)) var(--kb-done, var(--kb-column));
+    grid-template-rows: minmax(0, 1fr);
+    flex: 1 1 0;
+    min-height: 0;
+    gap: var(--kb-gap);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding: var(--kb-unit) var(--kb-gutter) var(--kb-gutter);
+    scroll-padding-inline: var(--kb-gutter);
+  }
+  .kb-board::-webkit-scrollbar { height: var(--app-scrollbar-width); }
+  .kb-board[data-fold-todo="true"] { --kb-todo: var(--kb-rail); }
+  .kb-board[data-fold-done="true"] { --kb-done: var(--kb-rail); }
+  .kb-fold { margin-inline-start: auto; }
+  .kb-lane[data-folded="true"] h2 {
+    flex-direction: column;
+    padding-inline: 0;
+    gap: var(--kb-gap);
+  }
+  .kb-lane[data-folded="true"] h2 > span:nth-child(2) { writing-mode: vertical-rl; }
+  .kb-lane[data-folded="true"] .kb-fold { order: -1; margin-inline-start: 0; }
+  .kb-board[data-focus="true"] { grid-template-columns: repeat(2, minmax(var(--kb-min), 1fr)); }
+  /* T3's settings group draws the lane. Its corners follow the theme down to none at all. */
+  .kb-lane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border-radius: min(99 * var(--radius), var(--radius) + 4px);
+    scroll-snap-align: start;
+  }
+  :root:not([data-theme-id]) .kb-lane {
+    background: color-mix(in srgb, var(--foreground) 3%, var(--background));
+    /* Dark themes put the lane and page tones close together, so the edge marks the column. */
+    border-color: color-mix(in srgb, var(--foreground) 7%, transparent);
+    box-shadow: none;
+  }
+  /* Read on the row itself, as a theme can give rows status colours of their own. */
+  .kb-lane [data-sidebar-row] { --kb-tone: var(--kb-subtle); }
+  .kb-lane[data-lane="running"] [data-sidebar-row] { --kb-tone: var(--info-foreground); }
+  .kb-lane[data-lane="review"] [data-sidebar-row] { --kb-tone: var(--warning-foreground); }
+  .kb-lane[data-lane="done"] [data-sidebar-row] { --kb-tone: var(--success-foreground); }
+  .kb-lane h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--kb-small);
+    min-height: calc(9 * var(--kb-unit));
+    padding: var(--kb-small) var(--kb-gap) 0;
+    font-size: var(--kb-size);
+    font-weight: 600;
+  }
+  .kb-lane h2 svg { color: var(--kb-tone); }
+  .kb-count {
+    color: var(--kb-subtle);
+    font-size: var(--kb-caption);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .kb-list {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    padding: var(--kb-small);
+    /* The scrollbar's place comes out of the padding, so cards are as wide in every lane. */
+    padding-inline-end: max(0px, var(--kb-small) - var(--app-scrollbar-width));
+    scrollbar-gutter: stable;
+    gap: var(--kb-small);
+    overflow: auto;
+    overscroll-behavior-y: contain;
+  }
+  .kb-empty {
+    font-size: var(--kb-caption);
+    color: var(--kb-subtle);
+    border: 1px dashed var(--kb-line);
+    border-radius: var(--kb-radius);
+    text-align: center;
+    padding: calc(6 * var(--kb-unit)) var(--kb-small);
+  }
+  .kb-empty .kb-plan { max-width: 100%; margin: var(--kb-gap) auto 0; }
+  /* Above cards it shrinks to one line, as wide as they are, and keeps the dashes of the empty column. */
+  .kb-list > .kb-plan { flex: none; width: 100%; }
+  .kb-list > .kb-plan > [data-slot="button"] { border-style: dashed; }
+  .kb-start { flex: 0 1 auto; min-width: 0; }
+  .kb-list > .kb-plan > .kb-start { flex-grow: 1; justify-content: flex-start; }
+  .kb-in { color: var(--kb-subtle); }
+  .kb-card {
+    --kb-pad: var(--kb-gap);
+    position: relative;
+    border-radius: var(--kb-radius);
+  }
+  /* The part a theme styles as a sidebar row. Its edge is a shadow, so a theme's own outline replaces it. */
+  .kb-face {
+    --kb-edge: var(--kb-line);
+    position: relative;
+    border-radius: inherit;
+    background: var(--kb-card);
+    color: var(--card-foreground);
+    box-shadow: inset 0 0 0 1px var(--kb-edge), var(--kb-shadow);
+    transition: box-shadow 120ms ease;
+    user-select: none;
+  }
+  .kb-face:is(:hover, :focus-within) { --kb-edge: color-mix(in srgb, var(--kb-tone) 45%, var(--border)); }
+  /* T3 tints unsent drafts, and threads with an unsent reply, in its sidebar. */
+  .kb-face:has(.kb-cue [data-testid^="sidebar-draft-indicator"]), .kb-card[data-kb-id^="draft:"] .kb-face {
+    background: color-mix(in srgb, var(--warning) 4%, var(--kb-card));
+  }
+  [data-theme-id] .kb-face:hover { background: var(--contrast-sidebar-row-hover); }
+  /* The button covers the card, and T3's badges sit above it as controls of their own. */
+  .kb-open { position: absolute; inset: 0; border-radius: inherit; cursor: pointer; }
+  /* It is a row to a theme too, but only for the focus style. The face has drawn the rest. */
+  .kb-open { background: none !important; border: 0 !important; }
+  .kb-open:not(:focus-visible) { box-shadow: none !important; }
+  .kb-open::before, .kb-open::after { content: none !important; }
+  .kb-lines {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--kb-unit);
+    padding: var(--kb-pad) var(--kb-gap);
+    pointer-events: none;
+  }
+  .kb-lines :is(a, button, input, [role="img"]) { pointer-events: auto; }
+  .kb-lines [role="img"] { cursor: pointer; }
+  .kb-line, .kb-lead, .kb-cues, .kb-cue {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: calc(1.5 * var(--kb-unit));
+  }
+  .kb-line { min-height: calc(5 * var(--kb-unit)); }
+  /* Instance badges reach past their icon, so the clip leaves them T3's own allowance. */
+  .kb-lead, .kb-line:not([data-line="top"]) {
+    overflow-x: clip;
+    margin-inline-end: calc(-0.75 * var(--kb-unit));
+    padding-inline-end: calc(0.75 * var(--kb-unit));
+  }
+  .kb-lead { flex: 1; }
+  /* A machine name with no room for a few letters wraps out of sight, which leaves its icon. */
+  :is(.kb-line, .kb-lead) > span:has(> svg + .truncate) {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    height: 1lh;
+    overflow: clip;
+  }
+  :is(.kb-line, .kb-lead) > span > svg + .truncate { flex: 1 1 calc(9 * var(--kb-unit)); }
+  .kb-slot {
+    display: flex;
+    flex: none;
+    justify-content: flex-end;
+    /* Room for the menu button, which takes this place as T3's hover controls do. */
+    min-width: calc(6 * var(--kb-unit));
+    font-size: var(--kb-caption);
+    color: var(--color-secondary-label);
+    font-variant-numeric: tabular-nums;
+  }
+  .kb-card .kb-more {
+    position: absolute;
+    /* Centred on the top line. */
+    inset-block-start: calc(var(--kb-pad) + 2.5 * var(--kb-unit));
+    inset-inline-end: calc(var(--kb-gap) - var(--kb-unit));
+    translate: 0 -50%;
+  }
+  @media (any-hover: hover) {
+    .kb-card:not(:hover, :has(:focus-visible), :has([data-popup-open])) .kb-more { opacity: 0; }
+    .kb-card:is(:hover, :has(:focus-visible), :has([data-popup-open])):has(.kb-more) .kb-slot { opacity: 0; }
+  }
+  @media not (any-hover: hover) {
+    .kb-card:has(.kb-more) .kb-slot { padding-inline-end: calc(6 * var(--kb-unit)); }
+  }
+  .kb-cues { flex-wrap: wrap; row-gap: 0; font-size: var(--kb-caption); line-height: 1.5; color: var(--kb-subtle); }
+  .kb-cue { flex: none; gap: var(--kb-unit); font-weight: 500; }
+  .kb-cue[data-strong="true"] { color: var(--warning-foreground); }
+  .kb-cue + .kb-cue::before { content: "·"; color: var(--kb-subtle); }
+  .kb-title, .kb-detail, .kb-progress {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  /* Read and busy rows step back in the sidebar. Here the columns already say so. */
+  .kb-title {
+    color: inherit;
+    font-weight: var(--kb-weight);
+    font-size: var(--kb-size);
+    line-height: 1.45;
+  }
+  :root:not([data-theme-id]) .kb-title { letter-spacing: -0.01em; }
+  .kb-line:has(> .kb-title) { align-items: flex-start; }
+  .kb-detail, .kb-progress {
+    font-size: var(--kb-caption);
+    color: var(--kb-subtle);
+    line-height: 1.5;
+  }
+  /* T3's Undo notice shrinks to its icon before it crowds the buttons. */
+  .kb-undo { flex: 0 1 12rem; margin-inline-start: auto; }
+  .kb-undo + div { margin-inline-start: 0; }
+  .kb-root[data-compact="true"] :is(.kb-detail, .kb-progress) { display: none; }
+  .kb-root[data-compact="true"] .kb-card { --kb-pad: var(--kb-small); }
+  .kb-root[data-compact="true"] .kb-lines { gap: calc(0.5 * var(--kb-unit)); }
+  .kb-lane[data-target="true"] { outline: var(--kb-ring); }
+  .kb-lane[data-blocked="true"], .kb-card[data-dragging="true"] { opacity: 0.55; }
+  .kb-card[data-before="true"]::before, .kb-marker {
+    content: "";
+    display: block;
+    height: var(--kb-unit);
+    background: var(--ring);
+    border-radius: var(--kb-radius);
+  }
+  .kb-card[data-before="true"]::before {
+    position: absolute;
+    inset-inline: 0;
+    top: calc(var(--kb-unit) * -1.6);
+  }
+  /* Wide enough for every control on one row. The search and then the project name give way first. */
+  @container threadwall (width >= 78rem) {
+    .kb-tools { flex-wrap: nowrap; }
+    .kb-search { min-width: 9rem; }
+    .kb-tools .kb-project { flex-shrink: 1; min-width: 7rem; }
+    .kb-filters { order: 0; flex: none; flex-wrap: nowrap; }
+    .kb-next { order: 0; margin-inline-start: 0; }
+  }
+  @container threadwall (width < 60rem) {
+    .kb-board { --kb-gap: var(--kb-small); --kb-min: 13rem; }
+  }
+  @container threadwall (width < 43rem) {
+    .kb-sort-label { display: none; }
+    .kb-tools .kb-project { max-width: 38cqw; }
+  }
+  @container threadwall (width < 32rem) {
+    .kb-name { position: absolute; clip-path: inset(50%); }
+    .kb-search { flex-basis: 100%; height: calc(9 * var(--kb-unit)); }
+    .kb-tools .kb-project { flex: 1; min-width: 0; max-width: none; }
+    .kb-next { order: 0; }
+    .kb-filters { flex-basis: 100%; }
+    .kb-board { --kb-min: min(84cqw, 21rem); scroll-snap-type: x mandatory; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .kb-face { transition: none; }
+  }
+}
