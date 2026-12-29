@@ -6,11 +6,11 @@
 > Threadwall is an **unofficial**, independent project. It is not affiliated with, endorsed by or maintained by T3 Tools, Inc. “T3 Code” is their name, used here only to say what Threadwall works with.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/spaceship-dark.png">
-  <img alt="The Threadwall board with four columns of threads: To do, Working, Review and Settled" src="docs/images/spaceship-light.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/terminal-dark.png">
+  <img alt="Threads move automatically from To do to Working to Review. A user drags a reviewed thread into Settled." src="docs/images/threadwall.gif">
 </picture>
 
-Shown with the optional Threadwall Spaceship theme. The screenshots use invented threads.
+This demo uses the optional Threadwall Terminal theme and fictional threads.
 
 ## Install Threadwall 1.0.0
 
