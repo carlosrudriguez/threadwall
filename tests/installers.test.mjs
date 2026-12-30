@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { themeIds } from "../scripts/build-themes.mjs";
 
+const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const template = name => readFileSync(new URL("../scripts/" + name, import.meta.url), "utf8");
 const forbidden = /\b(curl|wget|node|npm|npx|pnpm|git|sudo|Invoke-WebRequest|Start-Process|Set-ExecutionPolicy|Invoke-Expression)\b|desktop-settings\.json|customFrontend/i;
 const names = themeIds.map(id => id + ".json");
@@ -24,7 +25,7 @@ function fixture(t, platform) {
   const mac = platform === "macOS";
   const env = { HOME: home, PATH: "/usr/bin:/bin:/sbin" };
   if (!mac) Object.assign(env, { T3CODE_HOME: join(home, "T3 data"), XDG_DATA_HOME: join(home, "local") });
-  const target = join(mac ? join(home, "Library/Application Support") : env.XDG_DATA_HOME, "Threadwall", "1.0.0");
+  const target = join(mac ? join(home, "Library/Application Support") : env.XDG_DATA_HOME, "Threadwall", version);
   const data = join(env.T3CODE_HOME ?? join(home, ".t3"), "userdata");
   const themes = join(data, "themes");
   const source = made(join(root, "Files/Frontend"));
@@ -37,7 +38,7 @@ function fixture(t, platform) {
   const hashes = files.map(file => createHash("sha256").update(text(join(root, "Files", file))).digest("hex") + "  " + file);
   writeFileSync(join(root, "Files/SHA256SUMS"), hashes.join("\n") + "\n");
   const path = join(root, mac ? "Install Threadwall.command" : "Install Threadwall.sh");
-  const script = template("install.sh").replaceAll("@PLATFORM@", platform).replaceAll("@VERSION@", "1.0.0");
+  const script = template("install.sh").replaceAll("@PLATFORM@", platform).replaceAll("@VERSION@", version);
   assert.doesNotMatch(script, forbidden);
   writeFileSync(path, script, { mode: 0o755 });
   const run = (ok = true) => {
@@ -73,7 +74,7 @@ for (const os of ["macOS", "Linux"]) {
     writeFileSync(join(target, "index.html"), "my own frontend");
     assert.match(run(false), /different frontend/);
     assert.equal(text(join(target, "index.html")), "my own frontend");
-    assert.deepEqual(readdirSync(join(target, "..")), ["1.0.0"]);
+    assert.deepEqual(readdirSync(join(target, "..")), [version]);
   });
   test(os + " refuses incomplete files and redirected destinations", t => {
     const { run, home, data, themes, target, source } = fixture(t, os);

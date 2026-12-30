@@ -7,14 +7,14 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/terminal-dark.png">
-  <img alt="Threads move automatically from To do to Working to Review. A user drags a reviewed thread into Settled." src="docs/images/threadwall.gif">
+  <img alt="A thread moves from To do through Working to Review. The user drags it into Settled, then checks Claude’s remaining allowance." src="docs/images/threadwall.gif">
 </picture>
 
-This demo uses the optional Threadwall Terminal theme and fictional threads.
+This demo uses the optional Threadwall Terminal theme, fictional threads, and example limits. [Watch both captioned films](https://carlosrudriguez.github.io/threadwall/#films).
 
-## Install Threadwall 1.0.0
+## Install Threadwall 1.1.0
 
-For T3 Code desktop **0.1.18**. Download your ZIP for **[macOS](https://github.com/carlosrudriguez/threadwall/releases/download/v1.0.0/Threadwall-1.0.0-macOS.zip)** · **[Windows](https://github.com/carlosrudriguez/threadwall/releases/download/v1.0.0/Threadwall-1.0.0-Windows.zip)** · **[Linux](https://github.com/carlosrudriguez/threadwall/releases/download/v1.0.0/Threadwall-1.0.0-Linux.zip)**.
+For T3 Code desktop **0.1.18**. Download your ZIP for **[macOS](https://github.com/carlosrudriguez/threadwall/releases/download/v1.1.0/Threadwall-1.1.0-macOS.zip)** · **[Windows](https://github.com/carlosrudriguez/threadwall/releases/download/v1.1.0/Threadwall-1.1.0-Windows.zip)** · **[Linux](https://github.com/carlosrudriguez/threadwall/releases/download/v1.1.0/Threadwall-1.1.0-Linux.zip)**.
 
 1. Extract the ZIP and double-click **Install Threadwall**.
 2. In T3 Code, choose **View → Use Custom Frontend…**, select the folder shown and choose **Trust and Use**.
@@ -28,13 +28,26 @@ The ZIP includes the finished board and all three themes. Installation works off
 
 - **Four live columns.** Threads move by themselves from **To do** to **Working** to **Review** as your agents run. **Settled** holds the ones you have finished with.
 - **Requests first.** Approvals, questions and failures rise to the top of Review. Press **N** to go through them one by one.
+- **Provider usage.** Check how much of each provider’s allowance is left without leaving the board.
 - **Start work from the board.** To do offers a new thread in the project you last worked in, or in any other.
 - **Drag, sort and group.** Put threads aside for later, reorder them, group them by project, or filter to what is unread. Dragging a card into Settled settles the thread in the app.
 - **The real conversation, one click away.** A card opens the app’s own conversation, and **Esc** brings you back to the same place on the board.
 - **Your theme.** The board follows your colours, fonts and custom CSS, in light and dark.
 - **Easy to leave.** **⌥⌘K** on macOS, or **Ctrl+Alt+K** elsewhere, switches between Threadwall and the stock app.
 
-The [guide](docs/guide.md) covers every control in detail.
+The [guide](docs/guide.md) covers every control in detail, including how the board and columns scroll independently.
+
+## Check provider limits
+
+Each provider with a thread in **To do**, **Working**, or **Review** gets a ring beside **New thread**. The rings follow your project selection and stay visible between runs, even when a search or quick filter hides the cards.
+
+| Codex · 82% left | Claude · 23% left |
+| --- | --- |
+| ![Codex has 82% of the session and 91% of the weekly allowance left](docs/images/codex.webp) | ![Claude has 23% of the session and 57% of the weekly allowance left](docs/images/claude.webp) |
+
+Hover over a ring, focus it with **Tab**, or tap it to see the limits and reset times your provider reports. The ring shows the lowest remaining allowance. It turns amber at **25%** and red at **10%**. A dotted ring means a current reading is unavailable.
+
+## Start a thread
 
 | Start a thread from To do | Without a custom theme |
 | --- | --- |
