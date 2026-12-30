@@ -59,7 +59,6 @@ function walkthrough() {
   const visibleFraction = 0.3;
   let current = 0;
   let inView = false;
-  let hovering = false;
   let paused = false;
   let timer;
 
@@ -75,7 +74,7 @@ function walkthrough() {
   function schedule() {
     clearTimeout(timer);
     toggle.hidden = !wide.matches || reduced.matches;
-    if (toggle.hidden || paused || hovering || !inView || document.hidden || one("dialog[open]")) return;
+    if (toggle.hidden || paused || !inView || document.hidden || one("dialog[open]")) return;
     timer = setTimeout(() => {
       select((current + 1) % headings.length);
       schedule();
@@ -100,30 +99,21 @@ function walkthrough() {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = label;
-      button.addEventListener("click", () => select(i));
+      button.addEventListener("click", () => {
+        select(i);
+        setPaused(true);
+      });
       heading.replaceChildren(button);
     });
     if (wide.matches) select(current);
     schedule();
   }
 
-  // Only Resume restarts the tour once someone chooses or focuses a step.
-  function pauseForInteraction() {
-    if (wide.matches && !paused) setPaused(true);
-  }
-  steps.addEventListener("focusin", pauseForInteraction);
-  steps.addEventListener("click", pauseForInteraction);
+  // Keep keyboard focus stable without pausing when the page scrolls under a pointer.
+  steps.addEventListener("focusin", event => {
+    if (wide.matches && !paused && event.target.matches(":focus-visible")) setPaused(true);
+  });
   toggle.addEventListener("click", () => setPaused(!paused));
-  steps.addEventListener("pointerenter", event => {
-    if (event.pointerType === "touch") return;
-    hovering = true;
-    schedule();
-  });
-  steps.addEventListener("pointerleave", event => {
-    if (event.pointerType === "touch") return;
-    hovering = false;
-    schedule();
-  });
 
   const observer = new IntersectionObserver(entries => {
     inView = entries.at(-1).intersectionRatio >= visibleFraction;
