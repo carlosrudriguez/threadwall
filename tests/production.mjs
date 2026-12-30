@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { themeFile, themeIds } from "../scripts/build-themes.mjs";
-import { boardFills, openApp, origin, shortcut, sidebarKey, threadFills } from "./build-harness.mjs";
+import { boardFills, openApp, origin, scrollbarTest, shortcut, sidebarKey, threadFills } from "./build-harness.mjs";
 
 const draftKey = "t3code:composer-drafts:v1";
 const storedDraft = {
@@ -243,9 +243,12 @@ export async function themeTest({ page, card, button, scenario }) {
       [".kb-search", "backgroundColor", rgb(5)], [".kb-search input", "letterSpacing", "3px"],
       ...["header button:first-of-type", ".kb-project", ".kb-more", ".kb-fold", ".kb-next", ".kb-filters button", ".kb-start"].map(name => [".kb-root " + name, "letterSpacing", "4px"]),
       ['[data-lane="running"] h2 svg', "color", rgb(6)], [running + ' .kb-slot [class*="text-info"]', "color", rgb(6)],
-      [running, "scrollMarginTop", "6px"], [".kb-list", "backgroundColor", rgb(10), "::-webkit-scrollbar-thumb"],
+      [running, "scrollMarginTop", "6px"],
       [".kb-title", "fontSize", "17px"], [".kb-detail", "fontSize", "11px"], [".kb-elapsed", "fontSize", "11px"], [".kb-title", "fontFamily", "Probe, monospace"],
     ]);
+    await page.setViewportSize({ width: 1440, height: 580 });
+    await scrollbarTest(page, '[data-lane="review"] .kb-list', rgb(10));
+    await page.setViewportSize({ width: 1440, height: 860 });
     const [laneColour, cardColour] = await surfaces();
     assert.notEqual(laneColour, cardColour, "Cards look like their lane");
     await card("Polish the date picker").hover({ position: { x: 90, y: 60 } });
@@ -269,6 +272,10 @@ export async function themeTest({ page, card, button, scenario }) {
 /** Imports each finished theme through T3's own reader. Its scanlines stop at the board and continue on the cards. */
 export async function ownThemesTest({ page, scenario }) {
   await scenario("theme");
+  await page.mouse.move(1, 1);
+  await page.setViewportSize({ width: 390, height: 580 });
+  await scrollbarTest(page, ".kb-board");
+  await page.setViewportSize({ width: 1440, height: 580 });
   for (const id of themeIds) {
     const file = JSON.parse(readFileSync(themeFile(id), "utf8"));
     for (const mode of ["light", "dark"]) {
@@ -286,9 +293,11 @@ export async function ownThemesTest({ page, scenario }) {
           && Math.abs(innerHeight - parseFloat(style("body", "::after").bottom) - board.top) < 1
           && style(".kb-face", "::after").backgroundImage.includes("gradient");
       }, [canvas, mode === "dark"]).catch(() => assert.fail(id + " does not reach the board in " + mode));
+      await scrollbarTest(page, '[data-lane="review"] .kb-list');
     }
   }
   await page.evaluate(() => window.applyTheme(null, "light"));
+  await page.setViewportSize({ width: 1440, height: 860 });
 }
 
 /** Board controls use only the offline app's synthetic threads, including for route changes. */

@@ -62,6 +62,11 @@
 /* Above T3's own utilities, yet below its themes, whose rules belong to no layer. */
 @layer theme, base, clerk, components, utilities, threadwall;
 @layer threadwall {
+  @property --kb-thumb {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: transparent;
+  }
   .kb-root {
     --kb-unit: var(--spacing, 0.25rem);
     --kb-gap: calc(3 * var(--kb-unit));
@@ -152,6 +157,16 @@
     scroll-padding-inline: var(--kb-gutter);
   }
   .kb-board::-webkit-scrollbar { height: var(--app-scrollbar-width); }
+  /* Fade only the thumb. Each scroller keeps its gutter and its own idle state. */
+  :is(.kb-board, .kb-list) {
+    --kb-thumb: transparent;
+    transition: --kb-thumb 180ms ease;
+  }
+  .kb-scrolling { --kb-thumb: var(--app-scrollbar-thumb); transition: none; }
+  /* Themes paint the thumb directly. Override that paint only while idle, never under the pointer. */
+  :is(.kb-board, .kb-list):not(.kb-scrolling)::-webkit-scrollbar-thumb:not(:hover):not(:active) {
+    background-color: var(--kb-thumb) !important;
+  }
   .kb-board[data-fold-todo="true"] { --kb-todo: var(--kb-rail); }
   .kb-board[data-fold-done="true"] { --kb-done: var(--kb-rail); }
   .kb-fold { margin-inline-start: auto; }
@@ -379,6 +394,7 @@
     .kb-board { --kb-min: min(84cqw, 21rem); scroll-snap-type: x mandatory; }
   }
   @media (prefers-reduced-motion: reduce) {
+    :is(.kb-board, .kb-list) { transition-duration: 0s; }
     .kb-face { transition: none; }
   }
 }

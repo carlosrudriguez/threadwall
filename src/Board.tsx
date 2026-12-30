@@ -4,7 +4,7 @@
  */
 import { ChevronsLeft, ChevronsRight, CircleDashed, CircleCheck, CircleDot, CircleFadingArrowUp, LogOut, X } from "lucide-react";
 import {
-  Fragment, startTransition, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent,
+  Fragment, startTransition, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type UIEvent,
 } from "react";
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
@@ -41,6 +41,13 @@ const empty = {
   done: "Nothing settled yet",
 };
 const pageSize = 50;
+// A single wheel tick can start and finish in one frame. Keep each thumb visible briefly after its last scroll.
+const scrollTimers = new WeakMap<Element, number>();
+function showScrollbar({ currentTarget }: UIEvent) {
+  window.clearTimeout(scrollTimers.get(currentTarget));
+  currentTarget.classList.add("kb-scrolling");
+  scrollTimers.set(currentTarget, window.setTimeout(() => currentTarget.classList.remove("kb-scrolling"), 500));
+}
 type Drop = { lane: Lane; before: string | undefined };
 function loadView() {
   try { return decode(localStorage.getItem(KEY)); } catch { return decode(null); }
@@ -303,7 +310,7 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
             Clear filters
           </Button></>}
       </div>}
-      <div ref={board} className="kb-board" data-focus={view.focus}
+      <div ref={board} className="kb-board" onScroll={showScrollbar} data-focus={view.focus}
         data-fold-todo={view.foldTodo} data-fold-done={view.foldDone}>
         {visible.map((lane, index) => {
           const Icon = glyph[lane];
@@ -360,7 +367,7 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
                   </Button>}
                 </h2></div>
               </div>
-              {!collapsed && <div className="kb-list" role="list" aria-label={titles[lane] + " threads"}>
+              {!collapsed && <div className="kb-list" onScroll={showScrollbar} role="list" aria-label={titles[lane] + " threads"}>
                 {list.length ? plan : <div className="kb-empty">
                   <span>{active ? "Drop here" : loading ? "Loading threads…" : filtered ? "No matches" : empty[lane]}</span>
                   {plan}

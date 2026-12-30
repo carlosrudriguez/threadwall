@@ -45,7 +45,7 @@ export function buildHarness(root) {
 
 export async function openApp(root, dist) {
   const { chromium } = createRequire(join(root, "apps/web/package.json"))("playwright");
-  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  const browser = await chromium.launch({ channel: "chrome", headless: true, ignoreDefaultArgs: ["--hide-scrollbars"] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 860 }, serviceWorkers: "block" });
   page.setDefaultTimeout(8000);
   const errors = [];
@@ -107,4 +107,27 @@ export async function threadFills(page, { threadwall = true } = {}) {
   assert.equal(view.pages.right, view.window.width);
   assert.equal(!!view.back, threadwall);
   return view;
+}
+
+/** A short scroll reveals only its own thumb, without moving the edges of the cards. */
+export async function scrollbarTest(page, selector, colour) {
+  const card = page.locator('[data-lane="review"] .kb-card').first();
+  const width = async () => (await card.boundingBox()).width;
+  const before = await width();
+  const check = active => page.waitForFunction(([target, visible, expected]) => {
+    const thumb = node => getComputedStyle(node, "::-webkit-scrollbar-thumb").backgroundColor;
+    const ink = expected ?? thumb(document.querySelector(".kb-search"));
+    const clear = "rgba(0, 0, 0, 0)";
+    return ink !== clear && [...document.querySelectorAll(".kb-list, .kb-board")].every(node =>
+      thumb(node) === (visible && node.matches(target) ? ink : clear));
+  }, [selector, active, colour]);
+  await check(false);
+  await page.locator(selector).evaluate(node => {
+    if (node.matches(".kb-board")) node.scrollBy(node.clientWidth, 0);
+    else node.scrollBy(0, node.scrollTop ? -30 : 30);
+  });
+  await check(true);
+  assert.equal(await width(), before);
+  await check(false);
+  assert.equal(await width(), before);
 }
