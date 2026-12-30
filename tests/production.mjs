@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { themeFile, themeIds } from "../scripts/build-themes.mjs";
-import { boardFills, openApp, origin, scrollbarTest, shortcut, sidebarKey, threadFills } from "./build-harness.mjs";
+import { boardFills, headerFitTest, openApp, origin, providerUsageTest, scrollbarTest, shortcut, sidebarKey, threadFills } from "./build-harness.mjs";
 
 const draftKey = "t3code:composer-drafts:v1";
 const storedDraft = {
@@ -199,6 +199,7 @@ const probe = {
   variants: { dark: { canvas: "#10151a", text: "#e8eef2", border: "#3c4a55" } },
   css: `:root[data-theme-id] {
       --radius: 0px !important; --text-sm: 17px; --text-xs: 11px; --font-sans: "Probe", monospace;
+      --warning-foreground: rgb(12 12 12) !important; --destructive-foreground: rgb(13 13 13) !important;
       & [data-chat-header] { background: rgb(2 2 2); }
     }
     [data-workspace-area="conversation"] { background: rgb(1 1 1); }
@@ -218,6 +219,7 @@ const probe = {
 
 /** What a theme does to T3's panels, rows, fields, header, conversation and type, it does to the board. */
 export async function themeTest({ page, card, button, scenario }) {
+  await providerUsageTest(page, scenario);
   await scenario("theme");
   await page.evaluate(() => window.patchThread("t5", { pendingUserInputAt: new Date(Date.now() - 20000).toISOString() }));
   const looks = async expected => {
@@ -241,7 +243,8 @@ export async function themeTest({ page, card, button, scenario }) {
       [".kb-root > header h2", "letterSpacing", "2px"],
       [".kb-lane", "backgroundColor", rgb(3)], [".kb-lane", "borderTopColor", rgb(4)], [".kb-lane h2", "textTransform", "uppercase"],
       [".kb-search", "backgroundColor", rgb(5)], [".kb-search input", "letterSpacing", "3px"],
-      ...["header button:first-of-type", ".kb-project", ".kb-more", ".kb-fold", ".kb-next", ".kb-filters button", ".kb-start"].map(name => [".kb-root " + name, "letterSpacing", "4px"]),
+      ...["header [data-slot=button]", ".kb-project", ".kb-more", ".kb-fold", ".kb-next", ".kb-filters button", ".kb-start"].map(name => [".kb-root " + name, "letterSpacing", "4px"]),
+      ['.kb-ring [data-allowance="warning"]', "stroke", rgb(12)], ['.kb-ring [data-allowance="critical"]', "stroke", rgb(13)],
       ['[data-lane="running"] h2 svg', "color", rgb(6)], [running + ' .kb-slot [class*="text-info"]', "color", rgb(6)],
       [running, "scrollMarginTop", "6px"],
       [".kb-title", "fontSize", "17px"], [".kb-detail", "fontSize", "11px"], [".kb-elapsed", "fontSize", "11px"], [".kb-title", "fontFamily", "Probe, monospace"],
@@ -293,6 +296,7 @@ export async function ownThemesTest({ page, scenario }) {
           && Math.abs(innerHeight - parseFloat(style("body", "::after").bottom) - board.top) < 1
           && style(".kb-face", "::after").backgroundImage.includes("gradient");
       }, [canvas, mode === "dark"]).catch(() => assert.fail(id + " does not reach the board in " + mode));
+      await headerFitTest(page);
       await scrollbarTest(page, '[data-lane="review"] .kb-list');
     }
   }

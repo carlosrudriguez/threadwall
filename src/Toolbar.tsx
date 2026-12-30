@@ -47,7 +47,7 @@ function ProjectMenu({ projects, current, choose, children }: {
 export function NewThread({ projects, current, create }: {
   projects: Project[]; current: string; create: (id?: string) => void;
 }) {
-  const label = <><Plus aria-hidden /><span>New thread</span></>;
+  const label = <><Plus aria-hidden /><span className="kb-new-label">New thread</span></>;
   if (!projects.length) return <Button disabled size="sm" title="Add a project to start a thread">{label}</Button>;
   if (current || projects.length === 1) {
     return <Button size="sm" onClick={() => create(current || projects[0]?.id)}>{label}</Button>;

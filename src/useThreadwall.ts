@@ -40,7 +40,7 @@ import {
   useSidebarDrafts,
 } from "../components/sidebar/SidebarDraftBlock";
 import { resolveSidebarRowLayout, setSidebarRowTokenForm } from "../components/sidebar/sidebarRowLayout";
-import { resolveSidebarThreadStatus, type SidebarThreadRow } from "../components/sidebar/SidebarThreadRow";
+import { resolveSidebarThreadStatus, type SidebarProviderEntry, type SidebarThreadRow } from "../components/sidebar/SidebarThreadRow";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useClientSettings } from "../hooks/useSettings";
 import { resolveThreadActionProjectRef, threadHasStarted } from "../lib/chatThreadActions";
@@ -57,8 +57,16 @@ import { type Card, effectiveProject } from "./model";
 type ThreadRow = ComponentProps<typeof SidebarThreadRow>;
 type DraftRow = ComponentProps<typeof SidebarDraftRow>;
 type SharedRow = "project" | "projectIconFallbacks" | "projectDisplayName";
+export type CardProvider = {
+  environment: ThreadRow["thread"]["environmentId"];
+  label: string | null;
+  instance: string;
+  entry: SidebarProviderEntry | undefined;
+  model: string;
+};
 /** A card with what T3's own row for it needs. Exactly one of `thread` and `draft` is set. */
 export type BoardCard = Card & {
+  usage?: CardProvider;
   thread?: Pick<ThreadRow, SharedRow | "thread" | "environmentLabel" | "environmentMachine" |
     "providerEntryByInstanceId" | "wokeAt" | "pinningSupported" | "multiplePullRequestsSupported">;
   draft?: Pick<DraftRow, SharedRow | "draftId" | "composer" | "fallbackLabel">;
@@ -224,6 +232,10 @@ export function useThreadwall(projectFilter: string, query: string) {
   const visits = useUiStateStore((state) => state.threadLastVisitedAtById);
   const excluded = new Set(useUiStateStore((state) => state.sidebarExcludedEnvironmentIds));
   const lookups = useSidebarLookups(excluded);
+  const providerFor = (environment: CardProvider["environment"], instance: string, model: string): CardProvider => ({
+    environment, instance, model, label: lookups.environmentLabelById.get(environment) ?? null,
+    entry: lookups.providerEntriesByEnvironment.get(environment)?.get(instance),
+  });
   const machines = useEnvironmentMachines();
   const storedLayout = useClientSettings((settings) => settings.sidebarRowLayout);
   // Cards are wider and taller than rows, so their titles always wrap onto a second line.
@@ -289,7 +301,8 @@ export function useThreadwall(projectFilter: string, query: string) {
     const entries = lookups.providerEntriesByEnvironment.get(thread.environmentId) ?? NO_PROVIDERS;
     const connected = lookups.serverConfigs.has(thread.environmentId);
     const row = rowProject(thread.environmentId, thread.projectId);
-    const environmentLabel = lookups.environmentLabelById.get(thread.environmentId) ?? null;
+    const usage = providerFor(thread.environmentId, instance, thread.modelSelection.model);
+    const environmentLabel = usage.label;
     cards.push({
       id,
       title: thread.title.trim() || gt`New thread`,
@@ -311,7 +324,8 @@ export function useThreadwall(projectFilter: string, query: string) {
       settled: thread.settledOverride === "settled",
       settling: [thread.settledOverride, thread.settledAt, thread.unsettledAt].join("/"),
       unread: hasUnseenCompletion({ ...thread, lastVisitedAt: lastVisit }),
-      provider: entries.get(instance)?.displayName ?? instance,
+      provider: usage.entry?.displayName ?? instance,
+      usage,
       keywords: [row.projectDisplayName, environmentLabel, thread.settledOverride === "settled" ? gt`Settled` : "",
         resolveSidebarThreadStatus(thread, lastVisit, wake, gt).topStatus?.label].join(" "),
       thread: {
@@ -339,9 +353,11 @@ export function useThreadwall(projectFilter: string, query: string) {
     const projectId = scopedProjectKey(scopeProjectRef(session.environmentId, session.projectId));
     const fallbackLabel = draftTerminalLabel(session, terminals) ?? (pendingKeys.has(draftId) ? gt`API key` : null);
     const row = rowProject(session.environmentId, session.projectId);
+    const composer = drafts[index];
+    const selection = composer?.activeProvider && composer.modelSelectionByProvider[composer.activeProvider];
     cards.push({
       id: `draft:${draftId}`,
-      title: drafts[index]?.prompt.trim().split("\n", 1)[0]?.slice(0, 160) || fallbackLabel || gt`New thread`,
+      title: composer?.prompt.trim().split("\n", 1)[0]?.slice(0, 160) || fallbackLabel || gt`New thread`,
       projectId,
       project: projectNames.get(projectId)!,
       updated: edited.get(draftId) ?? toSortableTimestamp(session.createdAt) ?? 0,
@@ -349,7 +365,8 @@ export function useThreadwall(projectFilter: string, query: string) {
       lane: "todo",
       status: gt`Draft`,
       keywords: row.projectDisplayName ?? "",
-      draft: { ...row, draftId, composer: drafts[index] ?? null, fallbackLabel },
+      draft: { ...row, draftId, composer: composer ?? null, fallbackLabel },
+      ...(selection && { usage: providerFor(session.environmentId, selection.instanceId, selection.model) }),
       ...(session.branch ? { branch: session.branch } : {}),
     });
   }

@@ -104,6 +104,7 @@ if (scenario === "?draft") {
     createdAt: new Date(epoch - 3600000).toISOString(), promotedTo: null };
   useComposerDraftStore.setState({ draftThreadsByThreadKey: { example: draft } });
   window.editDraft = prompt => useComposerDraftStore.getState().setPrompt("example", prompt);
+  window.selectDraftModel = selection => useComposerDraftStore.getState().setModelSelection("example", selection);
   window.editDraft("First draft");
   useComposerDraftStore.getState().setPrompt({ environmentId: "local", threadId: "t7" }, "Private reply");
 }
@@ -117,7 +118,18 @@ const patchThread = (id, patch) => appAtomRegistry.set(state, {
 });
 const providers = [["codex", "Codex"], ["claudeAgent", "Claude"]].map(([id, displayName]) => ({
   instanceId: id, driver: id, displayName, enabled: true, installed: true, status: "ready", models: [], auth: {},
+  usageLimits: { checkedAt: new Date(epoch).toISOString(), windows: [
+    ...(id === "codex" ? [{ id: "primary", label: "Session", kind: "session", usedPercent: 75,
+      resetsAt: new Date(epoch + 3600000).toISOString() }] : []),
+    { id: "secondary", label: "Weekly", kind: "weekly", usedPercent: id === "codex" ? 30 : 90,
+      resetsAt: new Date(epoch + 259200000).toISOString() },
+  ] },
 }));
+const liveProviders = Atom.make(new Map([["local", providers]])).pipe(Atom.keepAlive);
+const setLimits = (id, windows) => appAtomRegistry.set(liveProviders, new Map([["local",
+  appAtomRegistry.get(liveProviders).get("local").map(provider => provider.instanceId !== id ? provider :
+    { ...provider, usageLimits: windows && { checkedAt: new Date().toISOString(), windows } }),
+]]));
 const shellList = Atom.make(get => get(state).shells);
 const shellOf = Atom.family(id => Atom.make(get => get(state).shells.find(shell => shell.id === id) ?? null));
 const projectList = Atom.make(projects);
@@ -138,7 +150,7 @@ const serverConfigs = Atom.make(configs).pipe(Atom.keepAlive);
 const setConnected = connected => appAtomRegistry.set(serverConfigs, connected ? configs : new Map());
 Object.assign(environmentPresentations, {
   serverConfigsAtom: serverConfigs,
-  providersByEnvironmentAtom: Atom.make(new Map([["local", providers]])),
+  providersByEnvironmentAtom: liveProviders,
 });
 Object.assign(environmentSummaries, {
   identitiesAtom: Atom.make([{ environmentId: "local", label: "Studio Mac" }]),
@@ -188,7 +200,7 @@ const { branch } = vcsEnvironment;
 const lookups = new Set();
 vcsEnvironment.branch = target => { lookups.add(target.input.cwd); return branch(target); };
 Object.assign(window, {
-  fixtureShells: shells, patchThread, setReadOnly, setConnected, commands, lookups, updateClientSettings, applyTheme,
+  fixtureShells: shells, patchThread, setLimits, setReadOnly, setConnected, commands, lookups, updateClientSettings, applyTheme,
   selection: useThreadSelectionStore, uiState: useUiStateStore,
 });
 void import("./bootstrap");

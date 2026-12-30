@@ -131,3 +131,129 @@ export async function scrollbarTest(page, selector, colour) {
   await check(false);
   assert.equal(await width(), before);
 }
+
+/** The same synthetic provider push updates both the header ring and the open limit details. */
+export async function providerUsageTest(page, scenario) {
+  await scenario("usage");
+  const usage = page.locator(".kb-usage");
+  const codex = usage.getByRole("button", { name: /^Codex/ });
+  const claude = usage.getByRole("button", { name: /^Claude/ });
+  const popup = page.locator(".kb-limits");
+  // T3 keeps the previous popup in the DOM while it fades out on a quick focus change.
+  const closed = () => page.waitForFunction(() => !document.querySelector(".kb-limits"));
+  const read = async (button, tone, left) => {
+    await button.locator('[data-allowance="' + tone + '"]').waitFor();
+    assert.ok((await button.getAttribute("aria-label")).endsWith(left + "% left"));
+  };
+  await read(codex, "warning", 25);
+  await read(claude, "critical", 10);
+  await codex.hover();
+  await popup.getByText("25% left").waitFor();
+  assert.match(await popup.innerText(), /Resets in/i);
+  assert.equal(await popup.locator("rect[width='70%']").count(), 1);
+  const push = left => page.evaluate(value => window.setLimits("codex", value === null ? undefined : [
+    { id: "primary", kind: "session", label: "Session", usedPercent: 15 },
+    { id: "secondary", kind: "weekly", label: "Weekly", usedPercent: 100 - value },
+    { id: "individual", kind: "other", label: "Credits", usedPercent: 100 },
+    { id: "excluded", kind: "weekly", label: "Other model", usedPercent: 100, modelIds: ["absent"] },
+  ]), left);
+  for (const [left, tone] of [[26, "normal"], [11, "warning"], [0, "critical"]]) {
+    await push(left);
+    await popup.getByText(left + "% left", { exact: true }).waitFor();
+    await read(codex, tone, left);
+    assert.equal(await popup.locator("[data-allowance]").count(), 2);
+  }
+  await push(null);
+  await popup.getByText("Usage unavailable").waitFor();
+  assert.equal(await codex.locator("[data-allowance]").count(), 0);
+  await page.mouse.move(1, 1);
+  await closed();
+  await codex.focus();
+  await codex.press("Tab");
+  await popup.getByText("Weekly").waitFor();
+  await page.waitForFunction(() => document.querySelectorAll(".kb-limits").length === 1);
+  assert.equal(await claude.evaluate(node => node === document.activeElement), true);
+  assert.equal(await popup.getByText("Session").count(), 0);
+  await page.keyboard.press("Escape");
+  await closed();
+  const search = page.locator(".kb-search input");
+  await search.fill("No cards match this query");
+  await page.locator(".kb-card").first().waitFor({ state: "hidden" });
+  assert.equal(await usage.getByRole("button").count(), 2);
+  await search.fill("");
+  await page.evaluate(() => window.setLimits("codex", [
+    { id: "primary", kind: "session", label: "Session", usedPercent: 90,
+      resetsAt: new Date(Date.now() - 60000).toISOString() },
+  ]));
+  await codex.click();
+  await popup.getByText("Waiting for updated limits").waitFor();
+  await page.evaluate(() => window.setLimits("codex", [
+    { id: "primary", kind: "session", label: "Session", usedPercent: 50 },
+  ]));
+  await popup.getByText("50% left").waitFor();
+  assert.equal(await popup.getByText("Weekly").count(), 0);
+  await page.keyboard.press("Escape");
+  await page.mouse.move(1, 1);
+  const approvals = page.locator(".kb-filters button").filter({ hasText: "Approvals" });
+  await approvals.click();
+  await page.waitForFunction(() => document.querySelectorAll(".kb-card").length === 1);
+  assert.equal(await usage.getByRole("button").count(), 2);
+  await approvals.click();
+
+  // Leave one Claude thread in To do and one Codex run. A shared runtime needs only one ring.
+  await page.evaluate(() => {
+    for (const { id } of window.fixtureShells) if (id !== "t1" && id !== "t2") window.patchThread(id, null);
+    window.patchThread("t2", { runtime: window.fixtureShells[3].runtime });
+  });
+  await codex.waitFor({ state: "detached" });
+  assert.equal(await usage.getByRole("button").count(), 1);
+  await page.evaluate(() => window.patchThread("t2", { runtime: window.fixtureShells[2].runtime }));
+  await read(codex, "normal", 50);
+  await page.evaluate(() => {
+    const now = new Date().toISOString();
+    window.patchThread("t2", { runtime: null, lastVisitedAt: now,
+      latestRun: { runId: "r2", status: "completed", completedAt: now } });
+  });
+  await page.locator('[data-lane="review"] [data-kb-id="local:t2"]').waitFor();
+  await page.locator('[data-lane="todo"] [data-kb-id="local:t1"]').waitFor();
+  assert.equal(await usage.getByRole("button").count(), 2);
+  const project = async name => {
+    await page.locator(".kb-project").click();
+    await page.getByRole("menuitem", { name, exact: true }).click();
+  };
+  await project("Atlas Studio");
+  await codex.waitFor({ state: "detached" });
+  await read(claude, "critical", 10);
+  await project("All projects");
+  await read(codex, "normal", 50);
+  await page.evaluate(() => window.patchThread("t2", { settledOverride: "settled", settledAt: new Date().toISOString() }));
+  await page.locator('[data-lane="done"] [data-kb-id="local:t2"]').waitFor();
+  await codex.waitFor({ state: "detached" });
+  await read(claude, "critical", 10);
+  await page.evaluate(() => window.patchThread("t2", { settledOverride: "active", settledAt: null }));
+  await read(codex, "normal", 50);
+  await page.evaluate(() => { window.patchThread("t1", null); window.patchThread("t2", null); });
+  await usage.waitFor({ state: "detached" });
+  assert.deepEqual(await page.evaluate(() => window.commands), []);
+
+  await scenario("draft");
+  await page.evaluate(() => { for (const { id } of window.fixtureShells) window.patchThread(id, null); });
+  await usage.waitFor({ state: "detached" });
+  await page.evaluate(() => window.selectDraftModel(window.fixtureShells[0].modelSelection));
+  await read(codex, "warning", 25);
+  console.log("Active provider rings across To do, Working and Review, project scope, limits and thresholds passed.");
+}
+
+export async function headerFitTest(page) {
+  for (const width of [360, 390, 520, 768]) {
+    await page.setViewportSize({ width, height: 580 });
+    const fits = await page.evaluate(() => {
+      const usage = document.querySelector(".kb-usage");
+      const exit = document.querySelector(".kb-exit-label").closest("button");
+      return usage.scrollWidth <= usage.clientWidth && exit.getBoundingClientRect().right <= innerWidth
+        && usage.getBoundingClientRect().left >= document.querySelector(".kb-root header h2 svg").getBoundingClientRect().right;
+    });
+    assert.ok(fits, "Provider rings and header controls should fit at " + width);
+  }
+  await page.setViewportSize({ width: 1440, height: 580 });
+}

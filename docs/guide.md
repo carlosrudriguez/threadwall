@@ -26,6 +26,16 @@ The keys leave terminals, previews, dialogs, open menus such as the model picker
 
 ## Using the board
 
+### Provider limits
+
+A provider’s ring stays beside **New thread** while it has a thread in **To do**, **Working** or **Review**, even when no agent is running. A draft counts once it has a provider selected. Threads in **Settled** don’t count. Threads using the same instance on the same machine share a ring. The project menu sets the scope. Searching or using a quick filter leaves the rings in place.
+
+The ring shows the lowest remaining percentage across the session and weekly limits that apply to those threads’ models. A weekly-only plan shows its weekly allowance. If neither window exists, Threadwall uses the other plan limits T3 reports. The ring turns amber at 25% and red at 10%. A dotted grey ring means no current reading is available. A dashed red ring means 0% remains.
+
+Hover over a ring, focus it with **Tab**, or tap it to see the individual allowances and any reported reset times. **Escape** closes the details. Threadwall reads T3’s provider updates and waits for a new reading after a reset.
+
+### Columns and controls
+
 | Column | What appears here |
 | --- | --- |
 | To do | Unsent drafts with content, threads that have never run, and work moved here for later. |

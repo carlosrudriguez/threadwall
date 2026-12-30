@@ -27,6 +27,7 @@ import {
 } from "./model";
 import { ThreadwallIcon, threadwallHint, readThreadwallSidebar, setThreadwall, useMarkedUnread } from "./Integration";
 import { NewThread, PlanThread, Toolbar } from "./Toolbar";
+import { ProviderUsage } from "./ProviderUsage";
 import { dragType, focusCard, ThreadCard, useCardFocus, useReturnFocus } from "./ThreadCard";
 import { subscribeLocalStorageKey } from "../hooks/useLocalStorage";
 import { useStableCallback } from "../hooks/useStableCallback";
@@ -277,11 +278,12 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
         </div>
         {/* T3 offers Undo in its sidebar, which the board hides. */}
         <SidebarMenu className="kb-undo"><SidebarThreadUndoNotice /></SidebarMenu>
-        <div className="ml-auto flex items-center gap-2 [-webkit-app-region:no-drag]" data-workspace-titlebar-controls>
+        <div className="ml-auto flex min-w-0 items-center gap-2 [-webkit-app-region:no-drag]" data-workspace-titlebar-controls>
+          {shown && !inert && <ProviderUsage cards={cards} view={view} />}
           <NewThread create={create} current={view.project} projects={projects} />
           <SharedTooltipTrigger label={threadwallHint("Return to T3 Code")} side="bottom" render={
             <Button variant="outline" size="sm" onClick={() => setThreadwall(router, false)} />
-          }><LogOut aria-hidden />Exit Threadwall</SharedTooltipTrigger>
+          }><LogOut aria-hidden /><span className="kb-exit-label">Exit Threadwall</span></SharedTooltipTrigger>
         </div>
       </WorkspacePageHeader>
       <Toolbar {...{ projects, view, change, query, search, filter, choose }} active={shown && !inert && !drag && !naming.rename}

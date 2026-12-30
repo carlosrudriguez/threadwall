@@ -98,6 +98,31 @@
   .kb-root > header { position: relative; isolation: isolate; }
   .kb-bar, .kb-backdrop { position: absolute; inset: 0; z-index: -1; }
   .kb-backdrop { inset-block-start: var(--workspace-topbar-height); }
+  .kb-usage {
+    display: flex;
+    gap: var(--kb-unit);
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: var(--kb-unit);
+    min-width: calc(10 * var(--kb-unit));
+  }
+  .kb-provider {
+    display: grid;
+    place-items: center;
+    position: relative;
+    flex: none;
+    inline-size: calc(8 * var(--kb-unit));
+    aspect-ratio: 1;
+    border-radius: 50%;
+    color: var(--foreground);
+  }
+  .kb-provider:focus-visible { outline: var(--kb-ring); }
+  .kb-provider:hover { background: var(--accent); }
+  .kb-provider .kb-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .kb-ring .kb-track { stroke: color-mix(in srgb, currentColor 25%, transparent); }
+  .kb-limits .kb-track { fill: color-mix(in srgb, var(--popover-foreground) 18%, transparent); }
+  :is(.kb-ring, .kb-limits) [data-allowance="warning"] { color: var(--warning-foreground); }
+  :is(.kb-ring, .kb-limits) [data-allowance="critical"] { color: var(--destructive-foreground); }
 
   .kb-tools, .kb-notice {
     display: flex;
@@ -352,7 +377,11 @@
   }
   /* T3's Undo notice shrinks to its icon before it crowds the buttons. */
   .kb-undo { flex: 0 1 12rem; margin-inline-start: auto; }
-  .kb-undo + div { margin-inline-start: 0; }
+  .kb-undo:empty { display: none; }
+  .kb-undo:not(:empty) + div { margin-inline-start: 0; }
+  /* Reserve the title icon and, when present, the Undo button. Only the ring list can scroll. */
+  .kb-undo + div:has(.kb-usage) { flex-shrink: 0; max-inline-size: calc(100% - 5rem); }
+  .kb-undo:empty + div:has(.kb-usage) { max-inline-size: calc(100% - 2rem); }
   .kb-root[data-compact="true"] :is(.kb-detail, .kb-progress) { display: none; }
   .kb-root[data-compact="true"] .kb-card { --kb-pad: var(--kb-small); }
   .kb-root[data-compact="true"] .kb-lines { gap: calc(0.5 * var(--kb-unit)); }
@@ -384,6 +413,12 @@
   @container threadwall (width < 43rem) {
     .kb-sort-label { display: none; }
     .kb-tools .kb-project { max-width: 38cqw; }
+  }
+  @container threadwall (width < 38rem) {
+    .kb-usage ~ button .kb-exit-label { position: absolute; clip-path: inset(50%); }
+  }
+  @container threadwall (width < 24rem) {
+    .kb-usage + button .kb-new-label { position: absolute; clip-path: inset(50%); }
   }
   @container threadwall (width < 32rem) {
     .kb-name { position: absolute; clip-path: inset(50%); }
