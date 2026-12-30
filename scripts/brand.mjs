@@ -114,8 +114,7 @@ export async function brand(folder, chromium) {
         text = once(text, "x:15.5309,y:37,width:94.3941,height:56.96", "x:0,y:0,width:16,height:16");
         text = once(text, '"aria-label":`T3 Code`', '"aria-label":`Threadwall`');
         text = once(text, '"aria-label":`T3`', '"aria-hidden":!0');
-        text = text.replaceAll("children:`Code`", "children:`Threadwall`")
-          .replace('id:`default`,label:`T3 Code`', 'id:`default`,label:`Threadwall`');
+        text = text.replaceAll("children:`Code`", "children:`Threadwall`");
         // Do not solicit stars for a different project or redirect its GitHub API operations.
         text = once(text, /t3code:github-star-prompt:dismissed`,[^;]{1,80}?=>[\w$]+>[\w$]+,/g,
           match => match.replace(/=>[\w$]+>[\w$]+,/, "=>!1,"));

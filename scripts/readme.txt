@@ -1,5 +1,5 @@
 Threadwall @VERSION@ for @PLATFORM@
-For T3 Code desktop 0.1.18
+Tested with T3 Code desktop 0.1.18
 
 1. Extract the entire ZIP and double-click "@LAUNCHER@".
    It copies the board and three optional themes into your user account.
@@ -9,6 +9,12 @@ For T3 Code desktop 0.1.18
 3. To use a theme, select Spaceship, Terminal or Earth in Settings > Appearance.
 
 The default location of the installed board is @DESTINATION@.
+
+UPDATES
+You can update T3 Code and keep using Threadwall. If an update breaks the
+board, choose View > Restore Bundled Frontend until a compatible release
+is available. New interface features require a Threadwall update.
+To update Threadwall, repeat steps 1 and 2 with the new version's folder.
 
 IF YOUR COMPUTER BLOCKS THE INSTALLER
 The installers are not signed. Continue only if you downloaded this ZIP from

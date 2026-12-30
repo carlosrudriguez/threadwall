@@ -12,9 +12,11 @@
 
 This demo uses the optional Threadwall Terminal theme, fictional threads, and example limits. [Watch both captioned films](https://carlosrudriguez.github.io/threadwall/#films).
 
-## Install Threadwall 1.1.0
+## Install Threadwall 1.1.1
 
-For T3 Code desktop **0.1.18**. Download your ZIP for **[macOS](https://github.com/carlosrudriguez/threadwall/releases/download/v1.1.0/Threadwall-1.1.0-macOS.zip)** · **[Windows](https://github.com/carlosrudriguez/threadwall/releases/download/v1.1.0/Threadwall-1.1.0-Windows.zip)** · **[Linux](https://github.com/carlosrudriguez/threadwall/releases/download/v1.1.0/Threadwall-1.1.0-Linux.zip)**.
+Tested with **T3 Code desktop 0.1.18**. You can update T3 Code and keep using Threadwall as long as the two remain compatible. [How updates work](INSTALL.md#update)
+
+Download your ZIP for **[macOS](https://github.com/carlosrudriguez/threadwall/releases/download/v1.1.1/Threadwall-1.1.1-macOS.zip)** · **[Windows](https://github.com/carlosrudriguez/threadwall/releases/download/v1.1.1/Threadwall-1.1.1-Windows.zip)** · **[Linux](https://github.com/carlosrudriguez/threadwall/releases/download/v1.1.1/Threadwall-1.1.1-Linux.zip)**.
 
 1. Extract the ZIP and double-click **Install Threadwall**. The installer is not signed, so your computer may block it the first time. [See how to open it](INSTALL.md#if-your-computer-blocks-the-installer).
 2. In T3 Code, choose **View → Use Custom Frontend…**, select the folder shown and choose **Trust and Use**.

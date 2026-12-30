@@ -186,6 +186,15 @@ export async function productionTest(root, dist) {
     await toggle.click();
     await page.getByRole("alert").filter({ hasText: "Could not save" }).waitFor();
     assert.equal(await toggle.getAttribute("aria-checked"), "true");
+
+    // The built-in theme keeps its own name when the frontend is branded.
+    await page.goto(origin + "/settings/appearance");
+    const theme = page.getByRole("button", { name: "Use T3 Code theme", exact: true });
+    await theme.waitFor();
+    assert.equal(await theme.innerText(), "T3 Code");
+    for (const name of ["Use T3 Code light mode", "Use T3 Code dark mode", "Duplicate T3 Code"]) {
+      assert.ok(await page.getByRole("button", { name, exact: true }).isVisible(), name);
+    }
     assert.deepEqual(errors, []);
     console.log("Production home, conversations, links, disabled state and Settings passed.");
   } finally {

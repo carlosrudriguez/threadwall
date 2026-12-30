@@ -69,6 +69,8 @@ Hover over a ring, focus it with **Tab**, or tap it to see the individual allowa
 
 ## Themes
 
+In **Settings → Appearance**, choose **T3 Code** to return to the built-in default theme. This keeps the board enabled.
+
 The board takes your T3 theme as the rest of the app does, in light and dark: colours, fonts, text sizes, corner radius and custom CSS. Each part of the board carries the hooks of the T3 part it stands for, so a rule written for that part also styles the board.
 
 | Board | Styled as T3’s |
