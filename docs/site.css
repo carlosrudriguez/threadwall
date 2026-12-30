@@ -175,6 +175,12 @@ kbd { padding: 0 .33em; border: var(--rule); font: .9em var(--mono); color: var(
 .install { gap: var(--section); }
 .install .lead { text-wrap: balance; }
 .install h3 { margin-top: var(--sm); }
+.blocked { margin-top: var(--lg); border-block: var(--rule); font-size: var(--small); color: var(--tick); }
+.blocked summary { padding-block: var(--md); color: var(--ink); cursor: pointer; }
+.blocked summary:hover { color: var(--accent); }
+.blocked dl { margin: var(--md) 0 0; }
+.blocked dt { margin-top: var(--md); color: var(--ink); }
+.blocked dd { margin: var(--xs) 0 0; }
 .downloads, ol { margin-top: var(--lg); }
 .downloads a { border-top: var(--rule); font-size: 1.125rem; padding-block: var(--space); }
 .downloads a:last-child { border-bottom: var(--rule); }

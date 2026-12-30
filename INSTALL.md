@@ -5,7 +5,7 @@ Threadwall 1.1.0 is a finished frontend for **T3 Code desktop 0.1.18**. Check **
 ## Install everything
 
 1. Open T3 Code once. Download the ZIP for [macOS](https://github.com/carlosrudriguez/threadwall/releases/download/v1.1.0/Threadwall-1.1.0-macOS.zip), [Windows](https://github.com/carlosrudriguez/threadwall/releases/download/v1.1.0/Threadwall-1.1.0-Windows.zip) or [Linux](https://github.com/carlosrudriguez/threadwall/releases/download/v1.1.0/Threadwall-1.1.0-Linux.zip). Skip GitHub’s **Source code** archives.
-2. Extract the entire ZIP. On Windows choose **Extract All** first. Double-click **Install Threadwall** in the extracted folder. If Linux asks, choose **Run** or **Run in Terminal**.
+2. Extract the entire ZIP. On Windows choose **Extract All** first. Double-click **Install Threadwall** in the extracted folder. If Linux asks, choose **Run** or **Run in Terminal**. If you see a security warning or the file opens as text, [follow the steps for your system](#if-your-computer-blocks-the-installer).
 3. When the installer says **Threadwall 1.1.0 is ready**, save any unsent work. In T3 Code choose **View → Use Custom Frontend…**. On Windows and Linux, press **Alt** if the menu is hidden.
 4. Paste the full folder path shown by the installer or choose **Browse…** and select that folder. Choose **Trust and Use**. The window reloads. Look for **To do**, **Working**, **Review** and **Settled**. If you previously switched the board off, select **Threadwall** in the sidebar.
 5. Optionally, open **Settings → Appearance** and pick **Threadwall Spaceship**, **Threadwall Terminal** or **Threadwall Earth**. Your existing theme stays selected until you choose another.
@@ -14,6 +14,35 @@ The installer only checks and copies files. A terminal window may appear, but yo
 
 > [!IMPORTANT]
 > A custom frontend can read your conversations and run commands. Approve only a folder you control and trust. The installer leaves this [desktop approval](https://t3.codes/docs/custom-frontends) to you.
+
+## If your computer blocks the installer
+
+The Threadwall installers are not signed, so your computer cannot verify who made them. Continue only if you downloaded the ZIP from [this project’s releases](https://github.com/carlosrudriguez/threadwall/releases). You do not need to switch off any protection.
+
+### macOS
+
+macOS says that Apple could not verify **Install Threadwall.command**.
+
+1. Close the warning. Do not move the file to the Trash.
+2. Open **System Settings → Privacy & Security** and scroll down to **Security**.
+3. Beside the message about **Install Threadwall.command**, choose **Open Anyway**. The button stays for about an hour after you try to open the installer. If it is missing, double-click the installer again.
+4. Enter your login password if asked, then choose **Open** if the warning appears again.
+
+These are [Apple’s steps](https://support.apple.com/en-us/102445) for software it cannot verify.
+
+### Windows
+
+- If you see **Windows protected your PC**, choose **More info**, then **Run anyway**.
+- If Windows shows **Open File - Security Warning**, choose **Run**.
+- If **Smart App Control** blocks the installer, there is [no way to allow a single file](https://support.microsoft.com/en-us/windows/smart-app-control-frequently-asked-questions-285ea03d-fa88-4d56-882e-6698afdb7003). Keep it on and use the manual steps below.
+- On a work or school computer, your organisation may remove the option to continue. Ask your IT team before installing.
+
+### Linux
+
+Linux does not usually show a security warning, but your file manager may open the script as text or do nothing.
+
+1. Right-click **Install Threadwall.sh** and choose **Run as a Program**, if offered.
+2. Otherwise, open its **Properties**, allow it to run as a program (the label varies, for example **Executable as Program**) and try again.
 
 ## Install only the board
 
@@ -25,7 +54,7 @@ In **Settings → Appearance → Add theme → Choose files**, select one or all
 
 ## If the installer does not open
 
-The launchers are unsigned. If the operating system blocks a launcher, Linux opens it as text or the file manager does not show a completion message, use the two manual options above. They use the same finished files. You can leave the computer’s security settings unchanged.
+If you would rather not run an unsigned installer, your computer offers no way to run it, or you do not see a completion message, use the two manual options above. They use the same finished files and do not run the installer.
 
 If you see **Incomplete download**, extract a fresh ZIP. If you already have a different frontend in the target folder, the installer leaves it in place. Use the board-only steps and choose another folder. Existing theme files are also kept.
 

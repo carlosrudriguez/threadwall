@@ -10,7 +10,25 @@ For T3 Code desktop 0.1.18
 
 The default location of the installed board is @DESTINATION@.
 
-If the installer is blocked, use the files directly. No permissions need changing.
+IF YOUR COMPUTER BLOCKS THE INSTALLER
+The installers are not signed. Continue only if you downloaded this ZIP from
+https://github.com/carlosrudriguez/threadwall/releases
+
+macOS: close the warning without moving the file to the Trash. Open System
+Settings > Privacy & Security, scroll to Security and choose Open Anyway.
+Enter your password if asked, then choose Open if the warning appears again.
+The button stays for about an hour. If it is missing, open the installer again.
+
+Windows: on "Windows protected your PC", choose More info, then Run anyway.
+On "Open File - Security Warning", choose Run. Smart App Control cannot allow
+a single file, so keep it on and use the manual steps below. On a work or
+school computer, ask your IT team.
+
+Linux: if the script opens as text or nothing happens, right-click it and
+choose Run as a Program. If that is missing, open Properties, allow it to run
+as a program and try again.
+
+You can also skip the installer and copy the files yourself, as follows.
 
 Board only
 Copy Files/Frontend to a permanent folder you control. In T3 Code, use step 2
