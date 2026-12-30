@@ -12,7 +12,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#000000">
   <title>Threadwall · A kanban board for coding agents</title>
-  <meta name="description" content="Threadwall is an unofficial kanban board for T3 Code desktop. Follow your coding agents, answer questions, and settle reviewed threads across projects.">
+  <meta name="description" content="Threadwall is an unofficial kanban board for T3 Code desktop. Follow your coding agents, check provider limits, and review threads across projects.">
   <link rel="canonical" href="https://carlosrudriguez.github.io/threadwall/">
   <meta property="og:title" content="Threadwall · Watch your agents work. Step in where it matters.">
   <meta property="og:type" content="website">
@@ -75,7 +75,7 @@
         <div class="screen frame">
           <a href="images/terminal-dark.png" data-image="Terminal · Dark" aria-label="Enlarge board screenshot">
             <img src="images/terminal-dark.png" width="2880" height="1520" fetchpriority="high"
-              alt="Two planned threads in To do, two agents Working, three threads in Review including an approval and a question, and two Settled threads.">
+              alt="Codex and Claude usage rings above two planned threads, two agents working, three threads in Review, and two settled threads.">
           </a>
         </div>
         <figcaption>
@@ -103,7 +103,7 @@
           <h3>To do</h3>
           <p>Choose a project and start a thread. Leave a draft unsent and it stays here until you’re ready.</p>
           <a class="step-shot frame" href="images/new-thread.png" data-image="To do · Choose a project">
-            <img src="images/new-thread.png" width="714" height="460" loading="lazy"
+            <img src="images/new-thread.png" width="714" height="488" loading="lazy"
               alt="New thread in Field notes, with a menu of three projects.">
           </a>
         </article>
@@ -135,6 +135,26 @@
       <a class="text-link" href="https://github.com/carlosrudriguez/threadwall/blob/main/docs/guide.md">Read the board guide <span aria-hidden="true">↗</span></a>
     </section>
 
+    <section class="wrap section usage" id="usage" aria-labelledby="usage-title">
+      <div>
+        <h2 id="usage-title">Check your provider limits</h2>
+        <p class="lead">Hover over a ring beside <strong>New thread</strong>, focus it with <kbd>Tab</kbd>, or tap it to see your remaining allowance and reset times.</p>
+        <p class="lead">Each ring shows the lowest percentage left. It turns amber at <strong>25%</strong> and red at <strong>10%</strong>. A dotted ring means a current reading is unavailable.</p>
+        <p class="lead">A provider stays in the top bar while it has a thread in To do, Working, or Review in your selected project. Search and quick filters leave the rings in place.</p>
+      </div>
+      <figure>
+        <a class="frame" href="images/claude.webp" data-image="Claude · Provider limits">
+          <img src="images/claude.webp" width="1920" height="1080" loading="lazy"
+            alt="Claude’s amber ring shows 23% of the session left. The weekly allowance has 57% left.">
+        </a>
+        <figcaption>
+          Example limits for Claude
+          <a href="images/codex.webp" data-image="Codex · Provider limits"
+            data-alt="Codex has 82% of its session and 91% of its weekly allowance left.">See Codex <span aria-hidden="true">↗</span></a>
+        </figcaption>
+      </figure>
+    </section>
+
     <section class="wrap section" id="films" aria-labelledby="films-title">
       <h2 id="films-title">Threadwall in action</h2>
       <div class="films">
@@ -151,21 +171,21 @@
             <img src="images/controls.webp" width="1920" height="1080" alt="" loading="lazy">
             <span class="play" aria-hidden="true">▶</span>
           </div>
-          <h3>Finding the right thread <time datetime="PT35S">0:35</time></h3>
-          <p>Filter by status, group by project, and use Next thread to pick up a waiting question.</p>
+          <h3>Finding the right thread <time datetime="PT40S">0:40</time></h3>
+          <p>Filter by status, group by project, answer a question, and check the session and weekly limits for Codex and Claude.</p>
         </a>
       </div>
-      <p class="note">Both demos use fictional threads and staged interactions. English captions are available.</p>
+      <p class="note">Both demos use fictional threads, example limits, and staged interactions. English captions are available.</p>
     </section>
 
     <section class="wrap section install" id="download" aria-labelledby="download-title">
       <div>
         <h2 id="download-title">Get Threadwall</h2>
-        <p class="lead">Version 1.0.0 for <strong>T3 Code desktop 0.1.18</strong>.</p>
+        <p class="lead">Version 1.1.0 for <strong>T3 Code desktop 0.1.18</strong>.</p>
         <div class="downloads">
-          <a href="https://github.com/carlosrudriguez/threadwall/releases/download/v1.0.0/Threadwall-1.0.0-macOS.zip">macOS <span>ZIP ↓</span></a>
-          <a href="https://github.com/carlosrudriguez/threadwall/releases/download/v1.0.0/Threadwall-1.0.0-Windows.zip">Windows <span>ZIP ↓</span></a>
-          <a href="https://github.com/carlosrudriguez/threadwall/releases/download/v1.0.0/Threadwall-1.0.0-Linux.zip">Linux <span>ZIP ↓</span></a>
+          <a href="https://github.com/carlosrudriguez/threadwall/releases/download/v1.1.0/Threadwall-1.1.0-macOS.zip">macOS <span>ZIP ↓</span></a>
+          <a href="https://github.com/carlosrudriguez/threadwall/releases/download/v1.1.0/Threadwall-1.1.0-Windows.zip">Windows <span>ZIP ↓</span></a>
+          <a href="https://github.com/carlosrudriguez/threadwall/releases/download/v1.1.0/Threadwall-1.1.0-Linux.zip">Linux <span>ZIP ↓</span></a>
         </div>
         <p class="note">Each download includes the board and all three optional themes. Installation works offline.</p>
       </div>

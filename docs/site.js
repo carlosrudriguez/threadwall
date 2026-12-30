@@ -175,11 +175,13 @@ function mediaViewer() {
       captions.src = link.href.replace(/\.mp4$/, ".vtt");
       media.append(captions);
     } else {
-      const original = link.querySelector("img") || one(".screen img");
-      media.alt = original.alt;
+      const original = isBoard ? one(".screen img") : link.querySelector("img");
+      media.alt = original?.alt || link.dataset.alt || link.dataset.image;
       media.classList.toggle("large-board", isBoard);
-      media.width = original.naturalWidth || original.width;
-      media.height = original.naturalHeight || original.height;
+      if (original) {
+        media.width = original.naturalWidth || original.width;
+        media.height = original.naturalHeight || original.height;
+      }
       media.addEventListener("click", toggleZoom);
     }
     media.addEventListener("error", () => {

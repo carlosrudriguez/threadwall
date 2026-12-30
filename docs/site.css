@@ -137,7 +137,7 @@ time { color: var(--steel); font-size: var(--label); font-weight: 400; letter-sp
 }
 .frame:hover { --corner: linear-gradient(var(--accent), var(--accent)); }
 .screen, .poster, .step-shot { padding: var(--hairline); }
-.screen a, .step-shot { cursor: zoom-in; }
+.screen a, .step-shot, .usage .frame { cursor: zoom-in; }
 .screen img, .poster img { width: 100%; }
 .screen a:focus-visible { outline-offset: -4px; }
 figcaption, .note { font-size: var(--small); color: var(--steel); }
@@ -152,7 +152,10 @@ h3 { font-size: 1.125rem; letter-spacing: -.03em; }
 strong { color: var(--ink); font-weight: 500; }
 kbd { padding: 0 .33em; border: var(--rule); font: .9em var(--mono); color: var(--ink); }
 .lead { color: var(--tick); margin-top: var(--md); max-width: 65ch; }
-.steps, .films, .install { display: grid; grid-template-columns: 1fr 1fr; gap: var(--xl); }
+.steps, .films, .usage, .install { display: grid; grid-template-columns: 1fr 1fr; gap: var(--xl); }
+.usage { align-items: center; }
+.usage figcaption a { color: var(--ink); }
+.usage figcaption a:hover { color: var(--accent); }
 .steps, .films { margin-top: var(--xl); }
 .steps p, .films p { color: var(--steel); margin-top: var(--sm); }
 .step-shot { margin-top: var(--space); }
@@ -261,7 +264,7 @@ dialog button { padding-block: var(--md); white-space: nowrap; }
   .modes:not([hidden]) + .expand { margin-left: auto; }
   .choices a, .modes button { padding-inline: .375rem; }
   .tools, figcaption, footer nav { font-size: .6875rem; }
-  .steps, .films, .install { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+  .steps, .films, .usage, .install { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
   .steps article, .films a { display: block; }
   .films h3 { margin-top: var(--space); }
   .install h3 { margin-top: 0; }
