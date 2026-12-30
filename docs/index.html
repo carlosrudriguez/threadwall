@@ -22,8 +22,8 @@
   <meta property="og:image:alt" content="A close look at the Threadwall board in Terminal Dark.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="images/threadwall.svg">
-  <link rel="stylesheet" href="site.css">
-  <script src="site.js" defer></script>
+  <link rel="stylesheet" href="site.css?v=2">
+  <script src="site.js?v=2" defer></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -93,9 +93,12 @@
     </section>
 
     <section class="wrap section" id="tour" aria-labelledby="tour-title">
-      <h2 id="tour-title">How it works</h2>
+      <div class="tour-heading">
+        <h2 id="tour-title">How it works</h2>
+        <button class="button" id="tour-toggle" type="button" aria-controls="tour-steps" hidden>Pause tour</button>
+      </div>
       <p class="lead">Each card is a conversation. Threads move across the board as your agents work.</p>
-      <div class="steps">
+      <div class="steps" id="tour-steps">
         <article>
           <h3>To do</h3>
           <p>Choose a project and start a thread. Leave a draft unsent and it stays here until you’re ready.</p>

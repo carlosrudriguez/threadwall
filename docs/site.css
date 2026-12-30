@@ -40,6 +40,7 @@
   --grid: radial-gradient(circle, var(--dot) 1px, transparent 1px) center / 24px 24px;
   --lines: repeating-linear-gradient(0deg, var(--scan) 0 1px, transparent 1px 3px);
   --ease: 140ms cubic-bezier(.2,.75,.26,1);
+  --tour-fade: 240ms;
 }
 
 * { box-sizing: border-box; }
@@ -212,14 +213,19 @@ dialog button { padding-block: var(--md); white-space: nowrap; }
 #viewer a { text-decoration: underline; }
 
 @media (min-width: 56rem) {
+  .tour-heading { display: flex; align-items: center; justify-content: space-between; }
+  #tour-toggle { min-width: 18ch; min-height: 2.25rem; padding-inline: var(--space); font-size: var(--label); }
   .steps.interactive { position: relative; display: block; }
   .interactive article { width: 39%; border-top: var(--rule); padding-block: var(--space); }
   .interactive button { display: flex; justify-content: space-between; width: 100%; align-items: center; min-height: 2rem; }
   .interactive button::after { content: "+"; color: var(--steel); }
   .interactive button:hover, .interactive button[aria-pressed=true] { color: var(--accent); }
   .interactive button[aria-pressed=true]::after { content: "→"; color: inherit; }
-  .interactive .step-shot { width: 56%; position: absolute; right: 0; top: 50%; margin: 0; transform: translateY(-50%); }
-  .interactive article:has([aria-pressed=false]) .step-shot { display: none; }
+  .interactive .step-shot {
+    width: 56%; aspect-ratio: 16/9; position: absolute; right: 0; top: 50%; margin: 0; transform: translateY(-50%);
+  }
+  .interactive .step-shot img { height: 100%; min-height: 0; }
+  .interactive .step-shot[inert] { visibility: hidden; opacity: 0; }
 }
 @media (max-width: 55.99rem) {
   .hero-copy { padding-block: 3.5rem; }
@@ -273,6 +279,8 @@ dialog button { padding-block: var(--md); white-space: nowrap; }
 }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
+  .interactive .step-shot { transition: opacity var(--tour-fade) ease-in-out; }
+  .interactive .step-shot[inert] { transition: opacity var(--tour-fade) ease-in-out, visibility 0s var(--tour-fade); }
   h1 span::after { animation: cursor 1s steps(1) 2; }
   @keyframes cursor { 50% { opacity: 0; } }
 }

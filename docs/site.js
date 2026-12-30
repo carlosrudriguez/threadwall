@@ -50,33 +50,89 @@ function gallery() {
 // Narrow layouts show each screenshot directly under its description.
 function walkthrough() {
   const wide = matchMedia("(min-width: 56rem)");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const toggle = one("#tour-toggle");
   const steps = one(".steps");
   const headings = all(".steps h3");
-  let current = headings[0];
+  const shots = all(".steps .step-shot");
+  const stepDuration = 5000;
+  const visibleFraction = 0.3;
+  let current = 0;
+  let inView = false;
+  let hovering = false;
+  let paused = false;
+  let timer;
 
-  function select(heading) {
-    current = heading;
-    for (const item of headings) {
-      item.firstElementChild.setAttribute("aria-pressed", String(item === current));
-    }
+  function select(index) {
+    current = index;
+    headings.forEach((heading, i) => {
+      heading.firstElementChild.setAttribute("aria-pressed", String(i === current));
+      shots[i].inert = i !== current;
+    });
+  }
+
+  // A temporary interruption gives the current step a full five seconds on return.
+  function schedule() {
+    clearTimeout(timer);
+    toggle.hidden = !wide.matches || reduced.matches;
+    if (toggle.hidden || paused || hovering || !inView || document.hidden || one("dialog[open]")) return;
+    timer = setTimeout(() => {
+      select((current + 1) % headings.length);
+      schedule();
+    }, stepDuration);
+  }
+
+  function setPaused(value) {
+    paused = value;
+    toggle.textContent = paused ? "Resume tour" : "Pause tour";
+    schedule();
   }
 
   function layout() {
     steps.classList.toggle("interactive", wide.matches);
-    for (const heading of headings) {
+    headings.forEach((heading, i) => {
       const label = heading.textContent;
       if (!wide.matches) {
         heading.textContent = label;
-        continue;
+        shots[i].inert = false;
+        return;
       }
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = label;
-      button.addEventListener("click", () => select(heading));
+      button.addEventListener("click", () => select(i));
       heading.replaceChildren(button);
-    }
+    });
     if (wide.matches) select(current);
+    schedule();
   }
+
+  // Only Resume restarts the tour once someone chooses or focuses a step.
+  function pauseForInteraction() {
+    if (wide.matches && !paused) setPaused(true);
+  }
+  steps.addEventListener("focusin", pauseForInteraction);
+  steps.addEventListener("click", pauseForInteraction);
+  toggle.addEventListener("click", () => setPaused(!paused));
+  steps.addEventListener("pointerenter", event => {
+    if (event.pointerType === "touch") return;
+    hovering = true;
+    schedule();
+  });
+  steps.addEventListener("pointerleave", event => {
+    if (event.pointerType === "touch") return;
+    hovering = false;
+    schedule();
+  });
+
+  const observer = new IntersectionObserver(entries => {
+    inView = entries.at(-1).intersectionRatio >= visibleFraction;
+    schedule();
+  }, { threshold: visibleFraction });
+  observer.observe(steps);
+  document.addEventListener("visibilitychange", schedule);
+  one("dialog").addEventListener("toggle", schedule);
+  reduced.addEventListener("change", schedule);
   wide.addEventListener("change", layout);
   layout();
 }
