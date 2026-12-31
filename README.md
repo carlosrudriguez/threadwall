@@ -10,7 +10,7 @@
   <img alt="A thread moves from To do through Working to Review. The user drags it into Settled, then checks Claude’s remaining allowance." src="docs/images/threadwall.gif">
 </picture>
 
-This demo uses the optional Threadwall Terminal theme, fictional threads, and example limits. [Watch both captioned films](https://carlosrudriguez.github.io/threadwall/#films).
+This demo uses the optional Threadwall Terminal theme, fictional threads, and example limits. [Watch both captioned films](https://threadwall.carlosrodriguez.mx/#films).
 
 ## Install Threadwall 1.1.1
 
