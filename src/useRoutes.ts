@@ -22,8 +22,9 @@ import { useConnectedEnvironmentIds } from "../state/environments";
 import { projectEnvironment } from "../state/projects";
 import { useEnvironmentScopeDenied } from "../state/session";
 import { useUiStateStore } from "../uiStateStore";
-import { rememberStarters, useOrchestratorMarks, useStarters } from "./orchestrators";
-import { parsePlan, planPath, type Plan } from "./plan";
+import { followMoves, rememberStarters, useOrchestratorMarks, useStarters } from "./orchestrators";
+import { titles, type Lane } from "./model";
+import { ageOfPlan, parsePlan, planPath, type Plan } from "./plan";
 import { buildRoute, joinWork, nameAreas, type RouteGraph, type WorkState } from "./routeGraph";
 import { threadState } from "./useThreadwall";
 
@@ -41,7 +42,7 @@ export type Orchestrator = {
   started: string[];
 };
 /** What the map says about one item. Without a thread of its own there is no `key`. */
-export type RouteThread = { key?: string; title: string; status: string; snoozed: boolean };
+export type RouteThread = { key?: string; title: string; status: string; snoozed: boolean; urgent?: boolean };
 export type RouteState = {
   /** Beside a graph, the newest read went wrong and the last good plan is shown. */
   problem: "loading" | "none" | "broken" | "unreadable" | null;
@@ -52,6 +53,10 @@ export type RouteState = {
   unplanned: string[];
   /** Entries and links in the plan that could not be used. */
   ignored: number;
+  /** When the agent last went over the plan, as it says. */
+  updated?: number | undefined;
+  /** The plan may no longer be true: the orchestrator has worked on since, or the plan has no date. */
+  age: "behind" | "undated" | null;
 };
 
 const AT_ONCE = 8;
@@ -118,6 +123,18 @@ function lookups<T>(ask: (thread: ScopedThreadRef) => Promise<{ value: T; final:
   return { useAnswers, want, again };
 }
 
+/** T3's states of a run that has not ended. */
+const AT_WORK = ["preparing", "queued", "starting", "running", "waiting"];
+/** Where a thread goes on after it moved to another computer, which leaves a copy behind that only reads. */
+const continuation = (thread: Pick<EnvironmentThreadShell, "handoff"> | undefined) => thread?.handoff?.state === "departed"
+  ? scopedThreadKey(scopeThreadRef(thread.handoff.environmentId, thread.handoff.threadId)) : undefined;
+/** The last of a thread's moves. */
+function follow(key: string, next: (key: string) => string | undefined) {
+  const passed = new Set<string>();
+  for (let to: string | undefined = key; to && !passed.has(to); to = next(to)) passed.add(key = to);
+  return key;
+}
+
 /** The card of the thread whose agent launched this one. The live list leaves it out. */
 const launchers = lookups<string | null>(async thread => {
   const found = await askThread(thread, []);
@@ -126,7 +143,8 @@ const launchers = lookups<string | null>(async thread => {
   return { value: from ? scopedThreadKey(scopeThreadRef(from.environmentId ?? thread.environmentId, from.threadId)) : null, final: true };
 }, null);
 
-type Absent = { state: WorkState; title?: string };
+/** `moved` is where the thread went on, on another computer. */
+type Absent = { state: WorkState; title?: string; moved?: string | undefined };
 /** Threads a plan names that are not in the live list, which leaves out idle helpers and what was settled long ago. */
 const absentees = lookups<Absent>(async ref => {
   const found = await askThread(ref, ["runs"]);
@@ -134,7 +152,8 @@ const absentees = lookups<Absent>(async ref => {
   const { thread, runs } = found;
   const last = runs.reduce<(typeof runs)[number] | undefined>((latest, run) => latest && latest.ordinal > run.ordinal ? latest : run, undefined);
   const over = thread.settledOverride === "settled" || thread.archivedAt != null || isDelegatedAppThread(thread) && last?.status === "completed";
-  return { value: { state: over ? "settled" : "review", title: thread.title }, final: over };
+  const state = over ? "settled" : !last ? "todo" : AT_WORK.includes(last.status) ? "working" : "review";
+  return { value: { state, title: thread.title, moved: continuation({ handoff: thread.handoff ?? null }) }, final: over };
 }, { state: "unknown" });
 
 const keyOf = (shell: EnvironmentThreadShell) => scopedThreadKey(scopeThreadRef(shell.environmentId, shell.id));
@@ -148,33 +167,44 @@ export function useOrchestrators(active: boolean): Orchestrator[] {
   const connected = useConnectedEnvironmentIds();
   const excluded = useUiStateStore(state => state.sidebarExcludedEnvironmentIds);
   const launchedBy = launchers.useAnswers();
+  const gt = useGT();
   useEffect(() => launchers.again(), [connected]);
   useEffect(() => {
     if (!active) return;
-    launchers.want(shells.filter(shell => shell.source.creationSource === "mcp" && !shell.lineage.parentThreadId
+    launchers.want(shells.filter(shell => shell.source.creationSource === "mcp" && !shell.lineage.parentThreadId && !shell.delegatedFrom
       && connected.includes(shell.environmentId)).map(keyOf));
   }, [active, shells, connected]);
+  // The copy that a move leaves behind stands for the thread it goes on as, once that one is listed.
+  const moves = useMemo(() => {
+    const listed = new Set(shells.map(keyOf));
+    return new Map(shells.flatMap(shell => { const to = continuation(shell); return to && listed.has(to) ? [[keyOf(shell), to] as const] : []; }));
+  }, [shells]);
+  useEffect(() => { if (active) followMoves(moves); }, [active, moves]);
   const found = useMemo(() => {
     if (!active) return [];
-    const started = new Map<string, string[]>();
+    const now = (key: string) => follow(key, from => moves.get(from));
+    const started = new Map<string, Set<string>>();
     for (const shell of shells) {
       const { parentThreadId, relationshipToParent } = shell.lineage;
       const helper = relationshipToParent === "subagent" && parentThreadId;
       if (helper && isProviderNativeSubagentThread({ lineage: shell.lineage, creationSource: shell.source.creationSource })) continue;
-      const from = helper ? scopedThreadKey(scopeThreadRef(shell.environmentId, parentThreadId)) : launchedBy[keyOf(shell)];
-      if (from) started.set(from, [...started.get(from) ?? [], keyOf(shell)]);
+      // A task given to a linked computer says itself who gave it.
+      const from = helper ? scopedThreadKey(scopeThreadRef(shell.environmentId, parentThreadId))
+        : shell.delegatedFrom ? scopedThreadKey(scopeThreadRef(shell.delegatedFrom.environmentId, shell.delegatedFrom.threadId)) : launchedBy[keyOf(shell)];
+      if (from) started.set(now(from), (started.get(now(from)) ?? new Set()).add(now(keyOf(shell))));
     }
-    return shells.filter(shell => shell.archivedAt == null && !excluded.includes(shell.environmentId)
-      && (Object.hasOwn(marks, keyOf(shell)) || starters.includes(keyOf(shell)) || (started.get(keyOf(shell))?.length ?? 0) > 1))
+    const earlier = new Set(starters.map(now));
+    return shells.filter(shell => shell.archivedAt == null && !excluded.includes(shell.environmentId) && !moves.has(keyOf(shell))
+      && (Object.hasOwn(marks, keyOf(shell)) || earlier.has(keyOf(shell)) || (started.get(keyOf(shell))?.size ?? 0) > 1))
       .toSorted((a, b) => Number(a.settledOverride === "settled") - Number(b.settledOverride === "settled")
         || b.createdAt.localeCompare(a.createdAt))
       .map(shell => {
         const project = projects.find(p => p.environmentId === shell.environmentId && p.id === shell.projectId);
         return { id: keyOf(shell), title: shell.title, project: project?.title ?? "", folder: shell.worktreePath ?? project?.workspaceRoot ?? null,
-          settled: shell.settledOverride === "settled", working: shell.latestRun?.status === "running",
-          marked: Object.hasOwn(marks, keyOf(shell)), started: started.get(keyOf(shell)) ?? [] };
+          settled: shell.settledOverride === "settled", working: threadState(shell, undefined, gt).lane === "running",
+          marked: Object.hasOwn(marks, keyOf(shell)), started: [...started.get(keyOf(shell)) ?? []] };
       });
-  }, [active, shells, marks, starters, projects, excluded, launchedBy]);
+  }, [active, shells, moves, marks, starters, projects, excluded, launchedBy, gt]);
   useEffect(() => rememberStarters(found.flatMap(({ id, marked, started }) => !marked && started.length > 1 ? [id] : [])), [found]);
   return found;
 }
@@ -202,33 +232,40 @@ const NO_THREADS: ReadonlyMap<string, RouteThread> = new Map();
 
 /**
  * Where each thread of a plan runs, by its id there, and which to look up. A plan names threads by id alone: most run
- * beside the orchestrator, and others on a linked computer.
+ * beside the orchestrator, and others on a linked computer. One that has moved is found where it went on.
  */
-function locate(plan: Plan | null, environmentId: string | null, connected: readonly string[], live: ReadonlyMap<string, unknown>,
+function locate(plan: Plan | null, environmentId: string | null, connected: readonly string[], live: ReadonlyMap<string, EnvironmentThreadShell>,
   absent: Readonly<Record<string, Absent>>) {
   const places: { name: string; key: string; other?: Absent | undefined }[] = [];
   const unlisted: string[] = [];
+  const last = (key: string) => follow(key, from => live.has(from) ? continuation(live.get(from)) : absent[from]?.moved);
   for (const name of new Set(plan?.items.map(item => item.thread))) {
     if (!name || !environmentId) continue;
     const home = `${environmentId}:${name}`;
     const linked = connected.filter(other => other !== environmentId).map(other => `${other}:${name}`);
     const listed = [home, ...linked].find(key => live.has(key));
-    if (listed) {
-      places.push({ name, key: listed });
+    const gone = !listed && absent[home]?.state === "missing";
+    if (!listed) unlisted.push(home, ...gone ? linked : []);
+    const found = gone && linked.find(key => absent[key] && absent[key].state !== "missing" && absent[key].state !== "unknown");
+    const start = listed ?? (found || home);
+    const key = last(start);
+    if (live.has(key)) {
+      places.push({ name, key });
       continue;
     }
-    const gone = absent[home]?.state === "missing";
-    unlisted.push(home, ...gone ? linked : []);
-    const found = gone && linked.find(key => absent[key] && absent[key].state !== "missing" && absent[key].state !== "unknown");
+    if (key !== start) unlisted.push(key);
     // Until every computer has said that it lacks the thread, nobody knows.
-    places.push(found ? { name, key: found, other: absent[found] }
-      : { name, key: home, other: gone && linked.some(key => absent[key]?.state !== "missing") ? { state: "unknown" } : absent[home] });
+    const unsure = gone && !found && linked.some(other => absent[other]?.state !== "missing");
+    places.push({ name, key, other: unsure ? { state: "unknown" } : absent[key] });
   }
   return { places, unlisted };
 }
 
-/** The route of one orchestrator. Reads its plan only while `reading`, again when its thread changes. */
-export function useRoute(orchestrator: Orchestrator | null, reading: boolean): RouteState {
+/**
+ * The route of one orchestrator. Reads its plan only while `reading`, again when its thread changes. `moved` says where
+ * the user has put cards on the board, by card, if that is not where T3's state would.
+ */
+export function useRoute(orchestrator: Orchestrator | null, reading: boolean, moved: ReadonlyMap<string, Lane>): RouteState {
   const gt = useGT();
   const id = orchestrator?.id ?? null;
   const folder = orchestrator?.folder ?? null;
@@ -237,7 +274,12 @@ export function useRoute(orchestrator: Orchestrator | null, reading: boolean): R
   const denied = useEnvironmentScopeDenied(environmentId, AuthFilesystemReadScope);
   const connected = useConnectedEnvironmentIds();
   const online = connected.includes(environmentId!);
-  const updated = useThreadShell(thread)?.updatedAt;
+  const shell = useThreadShell(thread);
+  const updated = shell?.updatedAt;
+  // While it is at work again, its last finished turn still counts.
+  const [finished, setFinished] = useState<number>();
+  const ended = shell?.latestRun?.completedAt ? Date.parse(shell.latestRun.completedAt) : undefined;
+  if (ended !== undefined && ended !== finished) setFinished(ended);
   const readable = online && !denied && folder !== null;
   useEffect(() => {
     if (!reading || !readable || !id || !thread) return;
@@ -264,29 +306,38 @@ export function useRoute(orchestrator: Orchestrator | null, reading: boolean): R
       && isDelegatedAppThread(shell.source) && shell.latestRun?.status === "completed";
     return { ...seen, over };
   };
-  const states: Record<string, WorkState> = {};
+  // Without a prototype, as an agent can name anything as a thread.
+  const states: Record<string, WorkState> = Object.create(null);
   /** By the id in the plan, as `states`. */
   const known = new Map<string, RouteThread>();
+  const parked: string[] = [];
   let complete = true;
   for (const { name, key, other } of places) {
     const shell = live.get(key);
     if (shell) {
       const { lane, status, urgent, over } = look(key, shell);
-      states[name] = over ? "settled" : lane === "running" ? "working" : lane === "review" ? "review" : "todo";
-      known.set(name, { key, title: shell.title, status: lane === "review" && !urgent ? gt`Review` : status, snoozed: effectiveSnoozed(shell, { now }) });
+      // The board lets only quiet threads move, between these two columns. What T3 has settled is over wherever it lies.
+      const place = over ? undefined : moved.get(key);
+      const at = place ?? lane;
+      states[name] = over ? "settled" : at === "running" ? "working" : at === "review" ? "review" : "todo";
+      if (place === "todo") parked.push(name);
+      known.set(name, { key, title: shell.title, snoozed: effectiveSnoozed(shell, { now }),
+        status: place ? `Moved to ${titles[place]}` : lane === "review" && !urgent ? gt`Review` : status,
+        ...(lane === "review" && urgent && { urgent }) });
     } else if (other) {
       states[name] = other.state;
-      const status = other.state === "missing" ? gt`Thread not found` : other.state === "unknown" ? gt`Could not be checked` : gt`Review`;
+      const status = other.state === "missing" ? gt`Thread not found` : other.state === "unknown" ? gt`Could not be checked`
+        : other.state === "working" ? gt`Working` : gt`Review`;
       known.set(name, { ...(other.state !== "missing" && { key }), title: other.title ?? "", status, snoozed: false });
     } else complete = false;
   }
 
   // The graph is worked out again only when a state changes, not on every update of a thread.
-  const summary = JSON.stringify(states);
+  const summary = JSON.stringify([states, parked]);
   const graph = useMemo(() => {
     if (!plan) return null;
-    const stateOf = JSON.parse(summary) as Record<string, WorkState>;
-    return buildRoute(joinWork(nameAreas(plan.items), name => stateOf[name] ?? "missing"));
+    const [stateOf, aside] = JSON.parse(summary) as [Record<string, WorkState>, string[]];
+    return buildRoute(joinWork(nameAreas(plan.items), name => stateOf[name] ?? "missing", name => aside.includes(name)));
   }, [plan, summary]);
   const uses = new Map<string, number>();
   plan?.items.forEach(({ thread: name }) => { if (name) uses.set(name, (uses.get(name) ?? 0) + 1); });
@@ -302,7 +353,7 @@ export function useRoute(orchestrator: Orchestrator | null, reading: boolean): R
   const shown = graph && complete ? { graph, threads } : graph && kept?.id === id ? kept : null;
   const problem = !readable ? "unreadable" : !file || graph && !shown ? "loading" : file.problem;
   const planned = new Set(places.map(({ key }) => key));
-  return { problem, ignored: plan?.ignored ?? 0, graph: shown?.graph ?? null, threads: shown?.threads ?? NO_THREADS,
+  return { problem, ignored: plan?.ignored ?? 0, updated: plan?.updated, age: plan && ageOfPlan(plan, finished), graph: shown?.graph ?? null, threads: shown?.threads ?? NO_THREADS,
     unplanned: orchestrator?.started.filter(key => {
       const shell = live.get(key);
       return shell && !planned.has(key) && !look(key, shell).over;

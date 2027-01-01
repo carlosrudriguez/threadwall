@@ -13,6 +13,10 @@
     font-size: var(--kb-size);
     line-height: 1.35;
   }
+  /* The picker pushes both buttons to the end together. */
+  @container threadwall (width >= 32rem) {
+    .kb-tools:has(.kb-map-picker) .kb-next { margin-inline-start: 0; }
+  }
   .kb-tools .kb-map-picker { flex: 0 1 auto; min-width: 0; max-width: min(60cqw, 30rem); margin-inline-end: auto; }
   /* In the narrowest windows the project keeps its name, and Next thread moves below it. */
   @container threadwall (width < 32rem) {
@@ -42,18 +46,30 @@
   .kb-map-read {
     display: flex;
     flex: none;
+    flex-wrap: wrap;
     align-items: flex-start;
     gap: var(--kb-small);
     min-height: calc(14 * var(--kb-unit));
     padding-block: var(--kb-gap) var(--kb-small);
   }
-  .kb-map-read p { flex: 1; min-width: 0; max-height: 6lh; overflow: auto; overflow-wrap: anywhere; }
-  .kb-map-body { flex: 1 1 0; min-height: 0; overflow: hidden auto; padding-block-end: var(--kb-gutter); }
-  .kb-map-scroll { overflow: auto hidden; border-radius: var(--kb-radius); padding-block-end: var(--kb-small); }
-  .kb-map-scroll::-webkit-scrollbar { height: var(--app-scrollbar-width); }
-  .kb-map-scroll:focus-visible { outline: var(--kb-ring); outline-offset: -2px; }
+  /* Always as high, so that a selection never moves the map between the two clicks of a double click. */
+  .kb-map-read p { flex: 1 1 20rem; min-width: 0; height: 2lh; overflow: auto; overflow-wrap: anywhere; }
+  /* Narrow windows give the words a row of their own, and keep one for the buttons. */
+  @container threadwall (width < 48rem) {
+    .kb-map-read { align-content: flex-start; min-height: calc(3lh + 7 * var(--kb-unit) + var(--kb-gap) + 2 * var(--kb-small)); }
+    .kb-map-read p { flex-basis: 100%; height: 3lh; }
+  }
+  .kb-map-find { font-weight: 600; text-align: start; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  /* The only part that scrolls, both ways, so the headings and both scrollbars stay within reach. */
+  .kb-map-body { flex: 1 1 0; min-height: 0; overflow: auto; padding-block-end: var(--kb-gutter); }
+  .kb-map-body::-webkit-scrollbar { height: var(--app-scrollbar-width); }
+  .kb-map-body::-webkit-scrollbar-corner { background: transparent; }
+  .kb-map-body:focus-visible { outline: var(--kb-ring); outline-offset: -2px; }
+  /* Everything but the map itself stays put when that moves sideways. */
+  .kb-map-body > :not(.kb-map-stage) { position: sticky; left: 0; }
   .kb-map-stage { position: relative; }
   .kb-map-stage > svg { position: absolute; inset: 0; pointer-events: none; }
+  .kb-map-heads { position: sticky; z-index: 1; top: 0; height: 20px; background: var(--background); }
   .kb-map-head { position: absolute; top: 0; color: var(--kb-subtle); font-size: var(--kb-caption); }
   .kb-map-band {
     position: absolute;
@@ -65,6 +81,8 @@
     font-size: var(--kb-caption);
     white-space: nowrap;
   }
+  .kb-map-term { font-weight: 600; }
+  :is(.kb-map-find, .kb-map-term, .kb-map-rail):focus-visible { outline: var(--kb-ring); outline-offset: 2px; border-radius: 2px; }
   .kb-map-line { fill: none; stroke: var(--kb-subtle); stroke-width: 1.5; stroke-dasharray: 5 4; }
   .kb-map-line[data-critical] { stroke: var(--foreground); stroke-width: 3; }
   .kb-map-line[data-cleared] { stroke-dasharray: none; }
@@ -86,10 +104,11 @@
     font-size: var(--kb-caption);
     line-height: 1.25;
   }
-  .kb-map-rail { position: absolute; left: 0; justify-content: center; text-align: center; }
+  .kb-map-rail { position: absolute; left: 0; align-items: center; justify-content: center; text-align: center; cursor: pointer; }
+  .kb-map-rail:hover { border-color: var(--kb-subtle); }
   .kb-map-rail span { color: var(--kb-subtle); }
   .kb-map-card { padding: 5px 7px; text-align: start; cursor: pointer; }
-  .kb-map-stage .kb-map-card { position: absolute; }
+  .kb-map-stage .kb-map-card { position: absolute; scroll-margin: 28px 8px 8px; }
   .kb-map-card:hover { border-color: var(--kb-subtle); }
   /* A thread is a solid card with an icon. A step of the plan without one is hollow. */
   .kb-map-card[data-thread="true"] {
@@ -115,6 +134,8 @@
   }
   .kb-map-state { flex: none; overflow: hidden; color: var(--kb-subtle); text-overflow: ellipsis; white-space: nowrap; }
   :is([data-state="working"], [data-state="review"], [data-state="missing"], [data-ready="true"]) > .kb-map-state { color: inherit; }
+  /* On the darker band of the critical route. */
+  .kb-map-card[data-critical="true"][data-thread="false"] .kb-map-state { color: color-mix(in srgb, var(--foreground) 25%, var(--kb-subtle)); }
   .kb-map-state::before {
     content: "";
     display: inline-block;
@@ -125,7 +146,7 @@
     border-radius: 50%;
     background: var(--kb-dot, transparent);
   }
-  .kb-areas { position: relative; margin-block-end: var(--kb-gap); }
+  .kb-areas { margin-block-end: var(--kb-gap); }
   .kb-areas svg { position: absolute; inset: 0; pointer-events: none; }
   .kb-area {
     position: absolute;
@@ -140,15 +161,15 @@
     text-align: start;
     cursor: pointer;
   }
-  .kb-area > strong { max-width: calc(128px - 13 * var(--kb-unit)); font-weight: 600; }
+  .kb-area > strong { font-weight: 600; }
   .kb-area > span { color: color-mix(in srgb, var(--foreground) 25%, var(--kb-subtle)); font-variant-numeric: tabular-nums; }
   .kb-area:hover { background: color-mix(in srgb, var(--foreground) 8%, transparent); }
   .kb-area[aria-pressed="true"] { background: color-mix(in srgb, var(--foreground) 8%, transparent); box-shadow: inset 0 0 0 1.5px var(--ring); }
   .kb-area:focus-visible { outline: var(--kb-ring); outline-offset: 2px; }
   .kb-areas .kb-map-line { stroke-width: 2; }
   .kb-areas .kb-map-line[data-across] { stroke-width: 1; stroke-dasharray: 3 3; }
-  .kb-areas circle { fill: var(--kb-dot, var(--background)); stroke: var(--kb-dot, var(--kb-subtle)); stroke-width: 1.2; }
-  .kb-areas circle[data-critical] { stroke: var(--foreground); stroke-width: 2; }
+  .kb-areas :is(circle, rect) { fill: var(--kb-dot, var(--background)); stroke: var(--kb-dot, var(--kb-subtle)); stroke-width: 1.2; }
+  .kb-areas :is(circle, rect)[data-critical] { stroke: var(--foreground); stroke-width: 2; }
   .kb-map-modes { display: flex; flex: none; gap: var(--kb-unit); }
   .kb-map-loose, .kb-map-done { margin-block-start: var(--kb-gap); padding-block-start: var(--kb-gap); border-block-start: 1px solid var(--kb-line); }
   .kb-map-loose h3 { font-weight: 600; }
@@ -156,8 +177,8 @@
   .kb-map-loose .kb-map-card { width: 190px; height: 60px; }
   .kb-map-done summary { width: max-content; cursor: pointer; }
   .kb-map-done ul { columns: 16rem; column-gap: calc(5 * var(--kb-unit)); padding-block: var(--kb-small); font-size: var(--kb-caption); }
-  .kb-map-done li { padding-block: 2px; break-inside: avoid; overflow-wrap: anywhere; }
-  .kb-map-done button { text-align: start; cursor: pointer; }
+  .kb-map-done li { display: flex; align-items: center; min-height: calc(6 * var(--kb-unit)); break-inside: avoid; overflow-wrap: anywhere; }
+  .kb-map-done button { min-height: calc(6 * var(--kb-unit)); text-align: start; cursor: pointer; }
   .kb-map-done button:hover { text-decoration: underline; }
   .kb-map-done :is(button, summary):focus-visible { outline: var(--kb-ring); outline-offset: 2px; border-radius: 2px; }
 }

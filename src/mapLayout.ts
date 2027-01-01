@@ -50,13 +50,13 @@ function crossings(lines: [number, number][]) {
   return total;
 }
 
-/** Alike threads share a card: from three with the same state and links, or from two guests of one area. */
-function groupCards(shown: RouteNode[], after: Map<string, string[]>, area: string | undefined) {
+/** Alike threads share a card: from three with the same state, words and links, or from two guests of one area. */
+function groupCards(shown: RouteNode[], after: Map<string, string[]>, area: string | undefined, wordsOf: (id: string) => string) {
   const groups = new Map<string, RouteNode[]>();
   const guest = (node: RouteNode) => area !== undefined && !node.critical && node.area !== area;
   for (const node of shown) {
-    const key = JSON.stringify(node.critical ? [node.id] : guest(node) ? ["guest", node.area, node.step, node.state, !!node.thread]
-      : [node.step, node.state, !!node.thread, node.area, node.links, after.get(node.id)]);
+    const key = JSON.stringify(node.critical ? [node.id] : guest(node) ? ["guest", node.area, node.step, node.state, wordsOf(node.id), !!node.thread]
+      : [node.step, node.state, wordsOf(node.id), !!node.thread, node.area, node.links, after.get(node.id)]);
     groups.set(key, [...groups.get(key) ?? [], node]);
   }
   return [...groups.values()].flatMap(group => group.length > (guest(group[0]!) ? 1 : 2) ? [group] : group.map(node => [node]))
@@ -168,8 +168,11 @@ function drawLines(links: Link[]): MapLine[] {
   return [...pieces.values()].toSorted((a, b) => Number(a.critical) - Number(b.critical));
 }
 
-/** With an area: its threads, what they wait for directly, and the critical route. */
-export function layoutMap({ open, loose }: RouteGraph, area?: string): MapLayout {
+/**
+ * With an area: its threads, what they wait for directly, and the critical route. `wordsOf` gives what a card must say
+ * beyond its state, so that a stack never hides a request.
+ */
+export function layoutMap({ open, loose }: RouteGraph, area?: string, wordsOf: (id: string) => string = () => ""): MapLayout {
   const apart = new Set(loose);
   const connected = [...open.values()].filter(node => !apart.has(node.id));
   const own = connected.filter(node => node.area === area);
@@ -178,7 +181,7 @@ export function layoutMap({ open, loose }: RouteGraph, area?: string): MapLayout
   if (!shown.length) return { cards: [], lines: [], width: 0, height: 0, steps: 0 };
   const after = new Map(connected.map(node => [node.id, [] as string[]]));
   for (const node of connected) for (const id of node.links) after.get(id)!.push(node.id);
-  const cards = groupCards(shown, after, area);
+  const cards = groupCards(shown, after, area, wordsOf);
   const steps = Math.max(...cards.map(card => card.step)) + 1;
   const { spots, links } = connect(cards, open);
   const bottom = arrange(spots, steps);

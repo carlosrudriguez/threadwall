@@ -116,7 +116,7 @@ if (scenario === "?map") {
     const settled = state === "settled" ? { settledOverride: "settled", settledAt: base.updatedAt } : {};
     const at = more.environmentId ?? "local";
     const shell = { ...base, id, title, projectId: project, pinnedAt: null, lineage, source, createdAt: new Date(epoch - (records.size + 1) * 60000).toISOString(), ...settled, ...more };
-    records.set(at + ":" + id, { thread: { ...makeThreadProjectionFixture().thread, id, title, lineage, settledOverride: shell.settledOverride, archivedAt: shell.archivedAt,
+    records.set(at + ":" + id, { thread: { ...makeThreadProjectionFixture().thread, id, title, lineage, settledOverride: shell.settledOverride, archivedAt: shell.archivedAt, handoff: shell.handoff,
       ...(from && !subagent && { launchedFrom: { threadId: from, environmentId: "local" } }) }, runs: shell.latestRun ? [{ ordinal: 1, status: shell.latestRun.status }] : [] });
     if (!gone) shells.push(shell);
   }

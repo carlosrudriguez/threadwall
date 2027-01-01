@@ -6,7 +6,8 @@ import type { PlanItem } from "./plan";
 
 /** `unknown` is a thread that could not be looked up, which may well exist. */
 export type WorkState = "settled" | "working" | "review" | "todo" | "missing" | "unknown";
-export type Work = PlanItem & { state: WorkState };
+/** `parked` is a finished thread that the user has moved back to To do. Only settling it would end it. */
+export type Work = PlanItem & { state: WorkState; parked?: true };
 export type RouteNode = Work & {
   /** Column on the map. 0 waits for nothing unfinished. */
   step: number;
@@ -18,7 +19,7 @@ export type RouteNode = Work & {
   before: string[];
   holds: string[];
   ready: boolean;
-  /** At work or finished although something it waits for is not. */
+  /** At work or finished although something it waits for is known not to be. */
   early: boolean;
   critical: boolean;
 };
@@ -37,13 +38,13 @@ export type RouteGraph = {
 };
 
 /** More unfinished threads than this are shown by area. */
-export const AREA_LIMIT = 60;
+const AREA_LIMIT = 60;
 
 /**
  * Gives each item its state. A thread of its own always decides. Items that share a thread, or have none, can only
  * be finished by the plan's word, and a shared thread is at work only on those that wait for nothing.
  */
-export function joinWork(items: PlanItem[], stateOf: (thread: string) => WorkState): Work[] {
+export function joinWork(items: PlanItem[], stateOf: (thread: string) => WorkState, isParked: (thread: string) => boolean = () => false): Work[] {
   const uses = new Map<string, number>();
   for (const { thread } of items) if (thread) uses.set(thread, (uses.get(thread) ?? 0) + 1);
   const shared = (item: PlanItem) => !!item.thread && uses.get(item.thread)! > 1;
@@ -54,7 +55,8 @@ export function joinWork(items: PlanItem[], stateOf: (thread: string) => WorkSta
     if (finished.has(item.id)) return { ...item, state: "settled" };
     const state = live(item);
     const held = shared(item) && state !== "missing" && state !== "unknown" && item.after.some(id => !finished.has(id));
-    return { ...item, state: held ? "todo" : state };
+    if (held) return { ...item, state: "todo" };
+    return { ...item, state, ...(state === "todo" && item.thread && isParked(item.thread) && { parked: true }) };
   });
 }
 
@@ -143,8 +145,22 @@ export function buildRoute(work: Work[]): RouteGraph {
   const after = new Map(unfinished.map(item => [item.id, [] as string[]]));
   for (const [id, list] of usable) for (const earlier of list) after.get(earlier)!.push(id);
   const order = inOrder(usable, after);
+  const place = new Map(order.map((id, at) => [id, at]));
   const before = new Map<string, Set<string>>();
-  for (const id of order) before.set(id, new Set(usable.get(id)!.flatMap(earlier => [earlier, ...before.get(earlier)!])));
+  const links = new Map<string, string[]>();
+  for (const id of order) {
+    // From the latest back: whatever it waits for that a later one already implies is behind that one, and needs no line.
+    const behind = new Set<string>();
+    const kept = new Set<string>();
+    for (const earlier of usable.get(id)!.toSorted((a, b) => place.get(b)! - place.get(a)!)) {
+      if (behind.has(earlier)) continue;
+      kept.add(earlier);
+      behind.add(earlier);
+      for (const far of before.get(earlier)!) behind.add(far);
+    }
+    before.set(id, behind);
+    links.set(id, usable.get(id)!.filter(earlier => kept.has(earlier)));
+  }
   const holds = new Map(unfinished.map(item => [item.id, [] as string[]]));
   for (const id of order) for (const earlier of before.get(id)!) holds.get(earlier)!.push(id);
 
@@ -152,12 +168,11 @@ export function buildRoute(work: Work[]): RouteGraph {
   const made = new Map<string, RouteNode>();
   for (const id of order) {
     const item = byId.get(id)!;
-    const near = usable.get(id)!;
-    const links = near.filter(a => !near.some(b => b !== a && before.get(b)!.has(a)));
-    made.set(id, { ...item, waits: waits.get(id)!, links, before: [...before.get(id)!], holds: holds.get(id)!,
-      step: links.reduce((most, earlier) => Math.max(most, made.get(earlier)!.step + 1), 0),
-      ready: item.state === "todo" && !waits.get(id)!.length,
-      early: (item.state === "working" || item.state === "review") && waits.get(id)!.length > 0, critical: false });
+    made.set(id, { ...item, waits: waits.get(id)!, links: links.get(id)!, before: [...before.get(id)!], holds: holds.get(id)!,
+      step: links.get(id)!.reduce((most, earlier) => Math.max(most, made.get(earlier)!.step + 1), 0),
+      ready: item.state === "todo" && !item.parked && !waits.get(id)!.length,
+      early: (item.state === "working" || item.state === "review")
+        && waits.get(id)!.some(earlier => !["missing", "unknown"].includes(byId.get(earlier)!.state)), critical: false });
   }
   const loose = unfinished.filter(({ id }) => !before.get(id)!.size && !holds.get(id)!.length).map(item => item.id);
   const apart = new Set(loose);
@@ -178,10 +193,14 @@ export const nameAreas = (items: PlanItem[]): PlanItem[] => new Set(items.flatMa
 export const usesAreas = (graph: RouteGraph, choice?: "areas" | "all") =>
   graph.areas.length > 1 && (choice ? choice === "areas" : graph.open.size > AREA_LIMIT);
 
-/** What the user can do next: start these, and review the one that holds up the most. */
-export function advice({ open }: RouteGraph): { ready: string[]; review: string | null } {
+/**
+ * What the user can do next: start `ready`, and see to `waiting`, the most pressing first. `parked` is what they have
+ * moved back to To do. `callOf` says which threads ask for something, and which are snoozed.
+ */
+export function advice({ open }: RouteGraph, callOf: (id: string) => "asks" | "apart" | "" = () => ""): { ready: string[]; waiting: string[]; parked: string[] } {
   const nodes = [...open.values()];
-  const review = nodes.filter(node => node.state === "review" && node.holds.length)
-    .toSorted((a, b) => b.holds.length - a.holds.length)[0];
-  return { ready: nodes.filter(node => node.ready).map(node => node.id), review: review?.id ?? null };
+  const waiting = nodes.filter(node => node.state === "review" && callOf(node.id) !== "apart")
+    .toSorted((a, b) => Number(callOf(b.id) === "asks") - Number(callOf(a.id) === "asks") || b.holds.length - a.holds.length);
+  const parked = nodes.filter(node => node.parked && callOf(node.id) !== "apart").toSorted((a, b) => b.holds.length - a.holds.length);
+  return { ready: nodes.filter(node => node.ready).map(node => node.id), waiting: waiting.map(node => node.id), parked: parked.map(node => node.id) };
 }

@@ -132,6 +132,7 @@ export async function routeToggleTest({ page, board, card, back, scenario, settl
     return last();
   };
   const go = path => page.goto(origin + path + "?agents");
+  const form = page.locator("[data-chat-composer-form]");
   await page.evaluate(key => localStorage.removeItem(key), MARKS);
   await scenario("agents");
 
@@ -176,6 +177,14 @@ export async function routeToggleTest({ page, board, card, back, scenario, settl
   assert.deepEqual(plans(await send("/compact")), []);
   assert.equal((await last()).message.text, "/compact");
   assert.equal(plans(await send("Carry on")).length, 1);
+  // Asked for on the map, it goes once like any other, and what the map remembered goes with it. Cancelled there, it stays out.
+  for (const [mark, count] of [[{ told: false, again: true }, 1], [{ told: true }, 0]]) {
+    await page.evaluate(([name, value]) => localStorage.setItem(name, JSON.stringify({ "local:t7": value })), [MARKS, mark]);
+    await go("/local/t7");
+    await pressed(true);
+    assert.equal(plans(await send("After the map")).length, count);
+    await page.waitForFunction(name => localStorage.getItem(name) === '{"local:t7":{"told":true}}', MARKS);
+  }
 
   // T3 takes feedback on an approval only without context, so the chip waits for the next message.
   await toggle.click();
@@ -220,6 +229,31 @@ export async function routeToggleTest({ page, board, card, back, scenario, settl
   await page.waitForFunction(([name, id]) => JSON.parse(localStorage.getItem(name))[id]?.told, [MARKS, key]);
   assert.deepEqual(Object.keys(await marks()), ["local:t7", key]);
 
+  // T3 hides its stand-in for a message of attachments alone only when nothing else is in the text, so the chip waits.
+  await page.evaluate(name => localStorage.removeItem(name), MARKS);
+  await go("/local/t7");
+  await toggle.click();
+  await pressed(true);
+  // T3 puts a reference to the image into text that is already there, so the draft goes first.
+  await composer.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Backspace");
+  await page.waitForFunction(() => !document.querySelector('[data-testid="composer-editor"]').textContent.trim());
+  const counted = await page.evaluate(async () => {
+    const blob = await new Promise(done => Object.assign(document.createElement("canvas"), { width: 20, height: 20 }).toBlob(done, "image/png"));
+    const data = new DataTransfer();
+    data.items.add(new File([blob], "shot.png", { type: "image/png" }));
+    document.querySelector('[data-testid="composer-editor"]').dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    return window.sent.length;
+  });
+  await form.locator("img").first().waitFor();
+  await composer.click();
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(before => window.sent.length > before, counted);
+  assert.match((await last()).message.text, /^\[User attached [^\]]*\]$/);
+  assert.deepEqual([plans(await last()), await marks()], [[], { "local:t7": { told: false } }]);
+  assert.equal(plans(await send("And now in words")).length, 1);
+
   // A command as the first message moves the choice to the thread too, and leaves the chip for the next message.
   await page.evaluate(name => localStorage.removeItem(name), MARKS);
   await go("/draft/example");
@@ -248,7 +282,6 @@ export async function routeToggleTest({ page, board, card, back, scenario, settl
   await page.evaluate(name => localStorage.removeItem(name), MARKS);
 
   // The option shares the row with T3's controls at every width, also beside the permissions and in the widest type.
-  const form = page.locator("[data-chat-composer-form]");
   await go("/local/t7");
   await pressed(false);
   await page.evaluate(() => window.patchThread("t7", { runtimeMode: "approval-required" }));
@@ -335,7 +368,9 @@ export async function routeToggleTest({ page, board, card, back, scenario, settl
   await page.evaluate(name => localStorage.removeItem(name), MARKS);
 }
 
-const planFile = (items, version = 1) => JSON.stringify({ version, items });
+/** Written just now, unless a test is about its age. */
+const planFile = (items, version = 1, updated = new Date().toISOString()) => JSON.stringify({ version, updated, items });
+const minutesAgo = count => new Date(Date.now() - count * 60000).toISOString();
 const after = (...ids) => ({ after: ids });
 /** The synthetic orchestrator, its threads and its plan, as they are when the page loads. */
 const fleetOf = async ({ page, scenario }, threads, plans = {}, marks = { "local:boss": { told: true } }) => {
@@ -419,15 +454,15 @@ export async function mapTest({ page, board, card, back, scenario, settled, capt
   assert.equal(await card("Draw the map tiles").isVisible(), false);
   for (const control of [".kb-search", ".kb-filters", ".kb-project"]) assert.equal(await page.locator(control).count(), 0);
   await says("3 settled · 1 working · 1 review · 3 to do · 1 not found");
-  await says("1 step can start now. Review Draw the map tiles first: it holds up 4.");
+  await says("Draw the map tiles is ready to review: it holds up 4. 1 step can start now.");
   await says("Critical route · 5 left");
   const drawn = () => map.locator(".kb-map-stage .kb-map-card").evaluateAll(cards => cards.map(node => [
     node.querySelector(".kb-map-name").textContent, node.querySelector(".kb-map-state").textContent, node.dataset.critical]));
   assert.deepEqual(await drawn(), [["Draw the map tiles", "Review", "true"], ["Cache the map tiles", "Working · started early", "true"],
     ["Offline maps", "Waits for 1 · no thread", "true"], ["Beta build", "Waits for 2 · no thread", "true"], ["Lost thread", "Thread not found", "true"]]);
-  await says("No connection recorded");
+  await says("Not linked to unfinished work");
   // A thread is a solid card with an icon. A step without one is hollow and says so.
-  await says("5 threads and 3 steps: 3 settled");
+  await says("6 threads and 3 steps: 3 settled");
   const kinds = await map.locator(".kb-map-card").evaluateAll(cards => cards.map(node => {
     const [style, state] = [getComputedStyle(node), node.querySelector(".kb-map-state")];
     return [node.querySelector(".kb-map-name").textContent, node.dataset.thread, !!node.querySelector("svg"), style.borderTopStyle,
@@ -437,9 +472,19 @@ export async function mapTest({ page, board, card, back, scenario, settled, capt
   assert.deepEqual(kinds, [["Draw the map tiles", ...solid], ["Cache the map tiles", ...solid], ["Offline maps", ...hollow], ["Beta build", ...hollow],
     ["Lost thread", ...hollow], ["Write the notes", ...hollow]]);
   assert.match(await item("Write the notes").textContent(), /Ready · no thread$/);
-  assert.deepEqual(await map.locator(".kb-map-head").allTextContents(), ["Now", "Next", "Step 3", "Step 4", "Step 5"]);
+  assert.deepEqual(await map.locator(".kb-map-head").allTextContents(), ["Now", "Next", "3", "4", "5"]);
   await shot("map");
+  await map.getByText("Critical route", { exact: false }).first().hover();
+  await page.getByText("The longest chain of unfinished items.").waitFor();
+  await page.mouse.move(1, 1);
+  // The tile of settled work opens their list, and a second look at the list closes it again.
+  await map.getByRole("button", { name: "Show 3 settled" }).press("Enter");
+  await map.getByText("Fix the failed downloads", { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => document.activeElement.localName), "summary");
+  await page.keyboard.press("Enter");
+  await map.getByText("Fix the failed downloads", { exact: true }).waitFor({ state: "hidden" });
   await map.getByText("3 settled", { exact: true }).click();
+  assert.ok((await map.locator(".kb-map-done button").first().boundingBox()).height >= 24, "A settled thread is hard to hit");
   for (const title of ["Fix the failed downloads", "Choose the map style", "Check the licence"]) await map.getByText(title, { exact: true }).waitFor();
 
   // A card explains itself and lights its chain. Escape, Show all and a second click let go of it.
@@ -463,7 +508,7 @@ export async function mapTest({ page, board, card, back, scenario, settled, capt
   await page.keyboard.press("ArrowRight");
   assert.equal(await item("Cache the map tiles").evaluate(node => node === document.activeElement), true);
   await page.setViewportSize({ width: 800, height: 560 });
-  await map.locator(".kb-map-scroll").evaluate(node => node.scrollTo(120, 0));
+  await map.locator(".kb-map-body").evaluate(node => node.scrollTo(120, 0));
   await page.keyboard.press("Enter");
   await says("Cache the map tiles waits for Draw the map tiles.");
   await page.keyboard.press("Enter");
@@ -471,7 +516,7 @@ export async function mapTest({ page, board, card, back, scenario, settled, capt
   await threadFills(page);
   await back.click();
   await says("Cache the map tiles waits for Draw the map tiles.");
-  assert.equal(await map.locator(".kb-map-scroll").evaluate(node => node.scrollLeft), 120);
+  assert.equal(await map.locator(".kb-map-body").evaluate(node => node.scrollLeft), 120);
   assert.equal(await item("Cache the map tiles").evaluate(node => node === document.activeElement), true);
   await item("Draw the map tiles").dblclick();
   await page.waitForURL(origin + "/local/b*");
@@ -524,6 +569,79 @@ export async function mapTest({ page, board, card, back, scenario, settled, capt
   await says("3 settled · 1 working · 1 review · 3 to do · 1 not checked");
   await page.evaluate(() => sessionStorage.removeItem("slow"));
 
+  // A thread that moved to another computer goes on there under a new id, and so does an orchestrator. The copy left behind says nothing.
+  const moved = threadId => ({ handoff: { state: "departed", handoffId: "h", environmentId: "away", label: "Laptop", threadId } });
+  await setup([boss, { id: "w", title: "Draw the icons", from: "boss", ...moved("w2") }, { id: "w2", title: "Draw the icons", state: "running", environmentId: "away" },
+    { id: "v", title: "Record the film", from: "boss", gone: true, ...moved("v2") }, { id: "v2", title: "Record the film", state: "settled", environmentId: "away", gone: true }],
+    { [BOSS]: planFile([{ id: "i", title: "Icons", thread: "w", ...after() }, { id: "f", title: "Film", thread: "v", ...after() }, { id: "s", title: "Ship it", ...after("i", "f") }]) });
+  await show();
+  await says("2 threads and 1 step: 1 settled · 1 working · 1 to do");
+  await item("Draw the icons").dblclick();
+  await page.waitForURL(origin + "/away/w2*");
+  await back.click();
+  await page.evaluate(now => window.patchThread("w2", { runtime: null, latestRun: { runId: "w2", status: "completed", completedAt: now }, lastVisitedAt: now,
+    settledOverride: "settled", settledAt: now }), new Date().toISOString());
+  await says("2 threads and 1 step: 2 settled · 1 to do");
+  await setup([{ ...boss, ...moved("boss2") }, { ...boss, id: "boss2", environmentId: "away", worktreePath: "/work/laptop" }, { id: "w", title: "Draw the icons", state: "running", from: "boss" },
+    { id: "v", title: "Record the film", state: "running", from: "boss" }], {}, {});
+  await show();
+  await page.locator(".kb-map-picker").click();
+  await page.getByRole("menuitem").first().waitFor();
+  assert.equal(await page.getByRole("menuitem").count(), 1);
+  await page.keyboard.press("Escape");
+  await says("This thread is organising others.");
+  // Its option goes along. The plan stays behind, so the next message asks for it again.
+  await setup([{ ...boss, ...moved("boss2") }, { ...boss, id: "boss2", environmentId: "away", worktreePath: "/work/laptop" }], {}, { "local:boss": { told: false, again: true, view: "areas" } });
+  await show();
+  await says("The Route plan goes with your next message.");
+  assert.equal(await map.getByRole("button", { name: "Cancel", exact: true }).count(), 0);
+  assert.deepEqual(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), MARKS), { "away:boss2": { told: false, view: "areas" } });
+
+  // Tasks given to a linked computer name who gave them in T3's own list, so nobody is asked.
+  await setup([boss, ...["r1", "r2"].map(id => ({ id, title: "Remote " + id, state: "running", environmentId: "away",
+    delegatedFrom: { environmentId: "local", threadId: "boss", title: "Boss" } }))], {}, {});
+  await toMap.waitFor();
+  assert.deepEqual(await asked(), [[], []]);
+
+  // A thread that T3 keeps off its list may still be at work, or may never have begun.
+  await setup([boss, { id: "run", title: "Hidden and at work", state: "running", from: "boss", gone: true }, { id: "new", title: "Hidden and new", state: "todo", from: "boss", gone: true }],
+    { [BOSS]: planFile([{ id: "r", title: "R", thread: "run", ...after() }, { id: "n", title: "N", thread: "new", ...after() }]) });
+  await show();
+  await says("2 threads: 1 working · 1 to do");
+  assert.deepEqual([await item("Hidden and at work").locator(".kb-map-state").textContent(), await item("Hidden and new").locator(".kb-map-state").textContent()],
+    ["Working", "Ready to start"]);
+
+  // A request is never folded into a stack of results, and neither is a snoozed thread. Alike ones still share a card.
+  const alike = ["Ana", "Ben", "Cleo", "Dan", "Eve"].map((name, n) => ({ id: "q" + n, title: name + "’s part", state: n === 1 ? "approval" : "unread", from: "boss",
+    ...(n === 2 && { snoozedAt: new Date().toISOString(), snoozedUntil: new Date(Date.now() + 7200000).toISOString() }) }));
+  await setup([boss, ...alike], { [BOSS]: planFile([{ id: "root", title: "Root", ...after() }, ...alike.map(({ id, title }) => ({ id, title, thread: id, ...after("root") })),
+    { id: "l1", title: "Long 1", ...after("root") }, { id: "l2", title: "Long 2", ...after("l1") }]) });
+  await show();
+  await item("Ana’s part + 2 more").waitFor();
+  assert.match(await item("Ben’s part").textContent(), /Needs approval/);
+  assert.match(await item("Cleo’s part").textContent(), /snoozed/);
+
+  // A careless plan can name anything as a thread.
+  await setup([boss], { [BOSS]: planFile([{ id: "a", title: "First", thread: "__proto__", ...after() }, { id: "b", title: "Second", ...after() }]) });
+  await show();
+  await says("1 thread and 1 step: 1 to do · 1 not found");
+
+  // With the list of orchestrators full, one found by itself never pushes out a marked one, and is not written again and again.
+  await setup(crew.slice(0, 4), {}, Object.fromEntries(Array.from({ length: 200 }, (_, n) => ["local:m" + n, { told: true }])));
+  await toMap.waitFor();
+  const writes = await page.evaluate(async key => {
+    let count = 0;
+    const own = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (name, value) { if (name === key) count++; return own.call(this, name, value); };
+    for (let n = 1; n < 6; n++) {
+      window.patchThread("c", { updatedAt: new Date(Date.now() + n).toISOString() });
+      await new Promise(done => setTimeout(done, 50));
+    }
+    Storage.prototype.setItem = own;
+    return [count, Object.values(JSON.parse(localStorage.getItem(key))).filter(mark => mark.told).length];
+  }, MARKS);
+  assert.deepEqual(writes, [0, 200]);
+
   // Two ways at each of four steps make sixteen equal routes, which nobody needs to count.
   await setup([boss], { [BOSS]: planFile(Array.from({ length: 4 }, (_, n) => [{ id: "l" + n, title: "Left " + n, ...after(...n ? ["g" + (n - 1)] : []) },
     { id: "r" + n, title: "Right " + n, ...after(...n ? ["g" + (n - 1)] : []) }, { id: "g" + n, title: "Gate " + n, ...after("l" + n, "r" + n) }]).flat()) });
@@ -559,6 +677,10 @@ export async function mapTest({ page, board, card, back, scenario, settled, capt
     assert.equal(await map.locator(".kb-map-card").count(), 0);
   };
   await message({}, "No plan yet. The orchestrator writes it before it starts its first thread.");
+  // The boss is at work in this crew. At rest it can be asked, and there is no plan to update yet.
+  await setup([{ ...boss, state: "done" }]);
+  await show();
+  await map.getByRole("button", { name: "Ask for a plan", exact: true }).waitFor();
   await message({}, "This thread is organising others. Turn on Orchestrator to see how they depend on each other.", {});
   for (const text of ["{", planFile(work, 2), ""]) await message({ [BOSS]: text }, "The plan file could not be understood. Ask the orchestrator to fix it.");
   await message({ [BOSS]: planFile([]) }, "The plan has no items yet.");
@@ -570,6 +692,12 @@ export async function mapTest({ page, board, card, back, scenario, settled, capt
   await show();
   await says(/These items wait for each other: (First|Second|Third), (First|Second|Third) and (First|Second|Third)\. There is no critical route until the plan is fixed\./);
 
+  // The orchestrator can be asked to fix that, once it rests.
+  assert.equal(await map.getByRole("button", { name: "Ask for an update" }).count(), 0);
+  await page.evaluate(() => window.patchThread("boss", { runtime: null, latestRun: { runId: "now", status: "completed", completedAt: new Date().toISOString() } }));
+  await map.getByRole("button", { name: "Ask for an update" }).click();
+  await says("The Route plan goes with your next message.");
+
   // Two orchestrators stay apart, and one may have threads in several projects. Finished ones come last.
   await setup([...crew, { id: "d", title: "Translate the site", state: "running", from: "boss", project: "p2" },
     { id: "other", title: "Shop orchestrator", project: "p1", worktreePath: "/work/shop" }, { id: "past", title: "Past orchestrator", state: "settled" }], {
@@ -580,6 +708,11 @@ export async function mapTest({ page, board, card, back, scenario, settled, capt
   const picker = tools.getByRole("button", { name: /^Orchestrator, / });
   const options = async () => { await picker.click(); await page.getByRole("menuitem").first().waitFor(); return page.getByRole("menuitem").allTextContents(); };
   assert.deepEqual((await options()).map(text => /Shop|Release|Past/.exec(text)[0]), ["Release", "Shop", "Past"]);
+  // Each project is quieter than the title above it, or the menu looks twice as long as it is.
+  assert.ok(await page.getByRole("menuitem").first().evaluate(node => {
+    const [title, project] = [...node.firstElementChild.children].map(part => getComputedStyle(part));
+    return title.color !== project.color && parseFloat(project.fontSize) < parseFloat(title.fontSize);
+  }), "A project looks like another orchestrator");
   await page.getByRole("menuitem", { name: /Release/ }).click();
   await item("Translate the site").waitFor();
   assert.equal(await item("Open the till").count(), 0);
@@ -594,6 +727,33 @@ export async function mapTest({ page, board, card, back, scenario, settled, capt
   await gone(map);
   await boardFills(page);
   assert.equal(await toMap.count(), 0);
+
+  // A double click opens a thread at any width, as the explanation of the first click never moves the map.
+  const wordy = [["a", "Investigate why the checkout page sometimes shows yesterday’s prices after a currency change", "running"],
+    ["b", "Verify email addresses on the organisation sign-up form and in the invitation flow", "unread"],
+    ["c", "Move the billing reconciliation adapter to the new webhook signature", "todo"], ["d", "Write the migration guide for customers on the old billing API", "todo"]];
+  await setup([boss, ...wordy.map(([id, title, state]) => ({ id, title, state, from: "boss" }))],
+    { [BOSS]: planFile(wordy.map(([id, title], n) => ({ id, title, thread: id, area: n % 2 ? "Billing" : "Shop", ...after(...n ? [wordy[n - 1][0]] : []) }))) });
+  await show();
+  for (const width of [1440, 1000, 760, 480, 360]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.keyboard.press("Escape");
+    await settled();
+    const target = await item("Investigate why").boundingBox();
+    const at = [target.x + target.width / 2, target.y + target.height / 2];
+    await page.mouse.click(...at);
+    await says("Investigate why the checkout page sometimes shows yesterday’s prices after a currency change is not waiting for anything.");
+    await settled();
+    const room = await page.evaluate(() => { const { width, height } = document.querySelector(".kb-map-read p").getBoundingClientRect(); return [width, height]; });
+    assert.ok(room[0] >= Math.min(300, width - 60) && room[1] >= 30, `The explanation is squeezed at ${width} px: ${room}`);
+    assert.equal((await item("Investigate why").boundingBox()).y, target.y, "Selecting a card moves the map at " + width);
+    await page.keyboard.press("Escape");
+    await page.mouse.dblclick(...at, { delay: 40 });
+    await page.waitForURL(origin + "/local/a*");
+    await back.click();
+    await map.waitFor();
+  }
+  await page.setViewportSize({ width: 1440, height: 860 });
 
   // Long and right-to-left titles stay inside their cards, and only the map itself scrolls sideways.
   const long = "Anunciar la publicación en todas las tiendas ".repeat(3).trim();
@@ -612,14 +772,249 @@ export async function mapTest({ page, board, card, back, scenario, settled, capt
       const fit = await page.evaluate(() => {
         const wide = node => node.scrollWidth > node.clientWidth + 1;
         const cards = [...document.querySelectorAll(".kb-map-card")];
-        return { page: wide(document.documentElement), map: wide(document.querySelector(".kb-map-body")), tools: wide(document.querySelector(".kb-tools")),
+        return { page: wide(document.documentElement), map: [...document.querySelectorAll(".kb-map-body > :not(.kb-map-stage)")].some(wide), tools: wide(document.querySelector(".kb-tools")),
           cards: cards.filter(node => wide(node) || node.scrollHeight > node.clientHeight + 1).map(node => node.textContent) };
       });
       assert.deepEqual(fit, { page: false, map: false, tools: false, cards: [] });
       await shot(`map-200-${near ? "near" : "start"}-${width}`);
+      // However far down, the headings stay above the cards and the sideways scrollbar within reach.
+      const reach = await page.evaluate(async () => {
+        const scroll = document.querySelector(".kb-map-body");
+        scroll.scrollTo(90, document.querySelector(".kb-map-stage").offsetHeight - scroll.clientHeight);
+        await new Promise(done => requestAnimationFrame(done));
+        const [box, head] = [scroll.getBoundingClientRect(), [...document.querySelectorAll(".kb-map-stage .kb-map-head")][1].getBoundingClientRect()];
+        const on = document.elementFromPoint(Math.min(head.left + 4, innerWidth - 40), head.top + head.height / 2);
+        const foot = document.querySelector(".kb-map-done, .kb-map-loose")?.getBoundingClientRect().left ?? box.left;
+        const seen = { bottom: box.bottom <= innerHeight, moved: scroll.scrollTop > 0, head: head.top - box.top, over: !on.closest(".kb-map-card"), foot: foot - box.left };
+        scroll.scrollTo(0, 0);
+        return seen;
+      });
+      assert.ok(reach.bottom && reach.head >= 0 && reach.head < 8 && reach.over && Math.abs(reach.foot) < 1 && (near || reach.moved), `The map is out of reach at ${width} px: ` + JSON.stringify(reach));
     }
     await page.setViewportSize({ width: 1440, height: 860 });
   }
+  await page.evaluate(key => { localStorage.removeItem(key); localStorage.removeItem("threadwall.view.v1"); sessionStorage.removeItem("fleet"); sessionStorage.removeItem("plans"); }, MARKS);
+}
+
+/** The map follows what the user does on the board, and says when the plan itself can no longer be relied on. */
+export async function mapTruthTest({ page, board, card, scenario, settled, capture }) {
+  const map = page.locator(".kb-map");
+  const tools = page.locator(".kb-tools");
+  const item = title => map.locator(".kb-map-card", { hasText: title });
+  const state = title => item(title).locator(".kb-map-state").textContent();
+  const says = text => map.getByText(text).first().waitFor();
+  const turn = name => tools.getByRole("button", { name, exact: true }).click();
+  const setup = (...args) => fleetOf({ page, scenario }, ...args);
+  const shot = async name => { if (capture) { await settled(); await page.screenshot({ path: join(capture, name + ".png") }); } };
+  const organise = async (title, action) => {
+    await turn("Columns");
+    await board.getByRole("button", { name: "Organise " + title }).press("Enter");
+    await page.getByRole("menuitem", { name: action, exact: true }).click();
+    await turn("Map");
+  };
+  const resting = { ...boss, state: "done" };
+  const notice = /may be out of date/;
+  const ask = map.getByRole("button", { name: "Ask for an update", exact: true });
+  const cancel = map.getByRole("button", { name: "Cancel", exact: true });
+  const pending = map.getByText("The Route plan goes with your next message.");
+  const marks = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), MARKS);
+
+  // Two results put back in To do no longer wait for the user. What depends on them still waits, as only settling ends them.
+  const crowd = [resting, { id: "icloud", title: "Recovery test on the phone", state: "done", from: "boss" }, { id: "inventory", title: "Feature inventory", state: "done", from: "boss" },
+    { id: "store", title: "Publish the listing", state: "approval", from: "boss" }, { id: "film", title: "Record the film", state: "todo", from: "boss" }];
+  const jobs = [{ id: "i", title: "I", thread: "icloud", area: "Checks", ...after() }, { id: "v", title: "V", thread: "inventory", area: "Product", ...after() }, { id: "s", title: "S", thread: "store", area: "Product", ...after() },
+    { id: "f", title: "F", thread: "film", area: "Product", ...after() }, { id: "readme", title: "Update the README", area: "Product", ...after("v") }, { id: "site", title: "Update the site", area: "Product", ...after("v", "readme") }];
+  await setup(crowd, { [BOSS]: planFile(jobs) });
+  await turn("Map");
+  await says("3 need you. Start with Publish the listing: it needs approval. 1 thread can start now.");
+  await organise("Recovery test on the phone", "Move to To do");
+  await organise("Feature inventory", "Move to To do");
+  await says("Publish the listing needs you: it needs approval. 1 thread can start now. Feature inventory is in To do, where you moved it, and it holds up 2.");
+  await says("4 threads and 2 steps: 1 review · 5 to do");
+  assert.deepEqual([await state("Feature inventory"), await state("Recovery test on the phone"), await state("Update the README"), await state("Record the film")],
+    ["Moved to To do", "Moved to To do", "Waits for 1 · no thread", "Ready to start"]);
+  assert.deepEqual(await item("Feature inventory").evaluate(node => [node.dataset.state, node.dataset.ready]), ["todo", "false"]);
+  assert.match(await item("Feature inventory").getAttribute("aria-label"), /Moved to To do/);
+  await shot("map-moved");
+  for (const name of ["spaceship", "terminal", "earth"]) {
+    assert.ok(await page.evaluate(file => window.applyTheme(file, "dark"), JSON.parse(readFileSync(themeFile("threadwall-" + name), "utf8"))));
+    await settled();
+    assert.deepEqual(await map.locator(".kb-map-state").evaluateAll(nodes => nodes.filter(node => node.scrollWidth > node.clientWidth).map(node => node.textContent)), [], name + " cuts off the words");
+  }
+  await page.evaluate(() => window.applyTheme(null, "light"));
+  // The name leads to its card, as for what needs the user.
+  await map.locator(".kb-map-read").getByRole("button", { name: "Feature inventory", exact: true }).click();
+  await page.waitForFunction(() => document.activeElement?.matches('.kb-map-card[aria-pressed="true"]') && document.activeElement.textContent.includes("Feature inventory"));
+  await page.keyboard.press("Escape");
+  await map.getByRole("button", { name: "By area" }).click();
+  assert.match(await map.locator(".kb-area").filter({ hasText: "Product" }).getAttribute("aria-label"), /4 to do \(1 ready\)$/);
+  await map.getByRole("button", { name: "Whole plan" }).click();
+  // A reload keeps it, work on the thread ends it, and so does moving the card back.
+  await page.reload();
+  await says(/Feature inventory is in To do, where you moved it/);
+  await page.evaluate(() => window.patchThread("icloud", { latestRun: { runId: "again", status: "completed", completedAt: new Date().toISOString() } }));
+  await page.waitForFunction(() => [...document.querySelectorAll(".kb-map-card")].some(node => /Recovery test on the phone.*Review$/.test(node.textContent) && !node.textContent.includes("Moved")));
+  await organise("Feature inventory", "Restore to Review");
+  await says("3 need you. Start with Publish the listing: it needs approval. 1 thread can start now.");
+  // It works the other way round too, and a request cannot be put aside.
+  await organise("Record the film", "Move to Review");
+  await says(/^4 need you\./);
+  assert.equal(await state("Record the film"), "Moved to Review");
+  await turn("Columns");
+  await board.getByRole("button", { name: "Organise Publish the listing" }).press("Enter");
+  await page.getByRole("menuitem").first().waitFor();
+  assert.equal(await page.getByRole("menuitem", { name: "Move to To do", exact: true }).count(), 0);
+  await page.keyboard.press("Escape");
+
+  // One thread designs, builds and tests a town, so only the plan can say that its design is ready for a decision.
+  // The orchestrator has asked for that decision, but last wrote its plan long before.
+  const town = done => [{ id: "design", title: "Kotor: design", thread: "kotor", ...done && { done }, ...after() }, { id: "decision", title: "Carlos decides on Kotor", ...after("design") },
+    { id: "code", title: "Kotor: code", thread: "kotor", ...after("decision") }];
+  const towns = (at, { old = 0, ...more } = {}) => [{ ...resting, latestRun: { runId: "r", status: "completed", completedAt: minutesAgo(old) }, ...more }, { id: "kotor", title: "Build 12: Kotor", state: "running", from: "boss" }];
+  const open = async (updated, more) => { await setup(towns(0, more), { [BOSS]: planFile(town(), 1, updated) }); await turn("Map"); await item("Kotor: design").waitFor(); await settled(); };
+  await open(minutesAgo(152));
+  await says(/^The orchestrator has finished more work since it updated this plan at .*, so it may be out of date\. Steps shown as waiting, such as your decisions, may be ready\./);
+  await says(/^3 items \(2 in 1 thread, 1 step\): 1 working · 2 to do · plan updated /);
+  assert.deepEqual([await state("Kotor: design"), await state("Carlos decides on Kotor")], ["Working", "Waits for 1 · no thread"]);
+  // The line above the map must not state what the notice doubts.
+  await says("By this plan, nothing else can start yet.");
+  await shot("map-behind");
+  for (const width of [760, 360]) {
+    await page.setViewportSize({ width, height: 780 });
+    await settled();
+    assert.ok(await map.locator(".kb-map-notices, .kb-map-boss").evaluateAll(nodes => nodes.every(node => node.scrollWidth <= node.clientWidth)), "The notice does not fit at " + width);
+    await shot("map-behind-" + width);
+  }
+  await page.setViewportSize({ width: 1440, height: 860 });
+  // Asking sends nothing. The warning stays until the plan is newer, and then the decision is the user's to take.
+  await ask.click();
+  await says("The Route plan goes with your next message.");
+  assert.equal(await ask.count(), 0);
+  await says(notice);
+  assert.deepEqual(await page.evaluate(key => [window.sent, window.commands, JSON.parse(localStorage.getItem(key))], MARKS), [[], [], { "local:boss": { told: false, again: true } }]);
+  // Cancelling takes back the request alone. The badge, the map and its plan stay, and the offer returns with the focus.
+  await cancel.click();
+  await pending.waitFor({ state: "detached" });
+  await says(notice);
+  await page.waitForFunction(() => document.activeElement?.textContent === "Ask for an update");
+  assert.deepEqual(await page.evaluate(() => [window.sent, window.commands]), [[], []]);
+  assert.deepEqual(await marks(), { "local:boss": { told: true } });
+  await turn("Columns");
+  await board.locator(".kb-cue", { hasText: "Orchestrator" }).waitFor();
+  await turn("Map");
+  await page.reload();
+  await ask.waitFor();
+  assert.equal(await pending.count(), 0);
+  await ask.click();
+  await pending.waitFor();
+  await page.evaluate(text => { window.plans["/work/p0/.threadwall/boss.json"] = text; window.patchThread("boss", { updatedAt: new Date().toISOString() }); }, planFile(town(true)));
+  await map.getByText(notice).waitFor({ state: "detached" });
+  assert.equal(await state("Carlos decides on Kotor"), "Ready · no thread");
+
+  // Turned off and on in the prompt box, nothing says that the agent was asked before. Its plan does.
+  await setup(towns(0), { [BOSS]: planFile(town()) }, { "local:boss": { told: false, view: "all" } });
+  await turn("Map");
+  await pending.waitFor();
+  await page.evaluate(() => { window.setItem = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error("Full"); }; });
+  await cancel.click();
+  await page.getByText("Could not cancel the Route plan").waitFor();
+  await pending.waitFor();
+  await page.evaluate(() => { Storage.prototype.setItem = window.setItem; });
+  await shot("map-cancel");
+  await page.setViewportSize({ width: 360, height: 780 });
+  await settled();
+  assert.ok(await map.locator(".kb-map-notices").evaluate(node => node.scrollWidth <= node.clientWidth), "The notice does not fit at 360");
+  await page.setViewportSize({ width: 1440, height: 860 });
+  await cancel.press("Enter");
+  await pending.waitFor({ state: "detached" });
+  // This plan is new, so there is nothing to ask for and the focus goes to the orchestrator.
+  await page.waitForFunction(() => document.activeElement?.textContent === "Open orchestrator");
+  assert.deepEqual(await marks(), { "local:boss": { told: true, view: "all" } });
+  // Without a plan, only an agent that was asked before can do without the instructions.
+  await setup(towns(0), {});
+  await turn("Map");
+  await map.getByRole("button", { name: "Ask for a plan", exact: true }).click();
+  await cancel.click();
+  await says("No plan yet.");
+  await page.waitForFunction(() => document.activeElement?.textContent === "Ask for a plan");
+  await setup(towns(0), {}, { "local:boss": { told: false } });
+  await turn("Map");
+  await pending.waitFor();
+  await settled();
+  assert.equal(await cancel.count(), 0);
+
+  // A plan that is a little older, or whose orchestrator has rested since, is not behind. One without a date says so.
+  for (const [updated, more] of [[minutesAgo(20)], [minutesAgo(600), { old: 590 }]]) {
+    await open(updated, more);
+    assert.equal(await map.getByText(notice).count(), 0);
+    assert.equal(await ask.count(), 0);
+  }
+  for (const updated of [undefined, "yesterday"]) {
+    await setup(towns(0), { [BOSS]: JSON.stringify({ version: 1, updated, items: town() }) });
+    await turn("Map");
+    await says(/^This plan does not say when it was last updated, so it may be out of date\./);
+    await ask.waitFor();
+    assert.equal(await map.getByText("plan updated").count(), 0);
+  }
+  // At work again, it may be about to write the plan. The warning stays, and the button waits.
+  await page.evaluate(() => window.patchThread("boss", { runtime: { status: "running", activeRunId: "now", providerInstanceId: "codex" },
+    latestRun: { runId: "now", status: "running", startedAt: new Date().toISOString(), completedAt: null } }));
+  await ask.waitFor({ state: "detached" });
+  await says(notice);
+  // Its first run has not ended, so there is nothing to be behind. A finished plan cannot be out of date either.
+  await setup([boss, towns(0)[1]], { [BOSS]: JSON.stringify({ version: 1, items: town() }) });
+  await turn("Map");
+  await item("Kotor: design").waitFor();
+  await settled();
+  assert.equal(await map.getByText(notice).count(), 0);
+  await setup(towns(0), { [BOSS]: JSON.stringify({ version: 1, items: [{ id: "x", title: "Over", done: true, after: [] }] }) });
+  await turn("Map");
+  await says("Everything in this plan is settled.");
+  assert.equal(await map.getByText(notice).count(), 0);
+  // Eight threads do thirty pieces of work, beside eleven steps of their own. The header, its states and the areas count the same items.
+  const shape = Array.from({ length: 30 }, (_, n) => ({ id: "w" + n, title: "Part " + n, thread: "t" + n % 8, area: ["Maps", "Shop", "Site"][n % 3], ...after(...n < 9 ? [] : ["w" + (n - 8)]) }));
+  const alone = Array.from({ length: 11 }, (_, n) => ({ id: "s" + n, title: "Step " + n, area: "Decisions", ...after("w" + (n + 19)) }));
+  const eight = Array.from({ length: 8 }, (_, n) => ({ id: "t" + n, title: "Town " + n, state: n === 7 ? "unread" : "running", from: "boss" }));
+  await setup([resting, ...eight], { [BOSS]: planFile([...shape, ...alone]) }, { "local:boss": { told: true, view: "areas" } });
+  await turn("Map");
+  // One thread has two parts under way, so more items are at work than threads.
+  await says(/^41 items \(30 in 8 threads, 11 steps\): 8 working · 1 review · 32 to do · plan updated /);
+  const totals = await map.locator(".kb-area").evaluateAll(rows => rows.map(row => Number(/, (\d+) items?,/.exec(row.getAttribute("aria-label"))[1])));
+  assert.deepEqual([totals.length, totals.reduce((sum, count) => sum + count, 0)], [4, 41]);
+  await shot("map-shared");
+  for (const width of [760, 360]) {
+    await page.setViewportSize({ width, height: 780 });
+    await settled();
+    assert.ok(await map.locator(".kb-map-boss").evaluate(node => node.scrollWidth <= node.clientWidth), "The header does not fit at " + width);
+  }
+  await page.setViewportSize({ width: 1440, height: 860 });
+  // Parts of one thread are not threads, wherever they are counted. The critical route keeps the first, and the rest share a card.
+  await setup([resting, { id: "film", title: "Films", state: "todo", from: "boss" }, { id: "site", title: "Site", state: "todo", from: "boss" }],
+    { [BOSS]: planFile([...["Reveal", "Walkthrough", "Captions", "Poster"].map(title => ({ id: title, title, thread: "film", ...after() })), { id: "end", title: "Publish", ...after("Reveal", "Walkthrough", "Captions", "Poster") }, { id: "own", title: "S", thread: "site", ...after() }]) });
+  await turn("Map");
+  await says("6 items (5 in 2 threads, 1 step): 6 to do");
+  await says("5 items can start now.");
+  await item("Walkthrough + 2 more").click();
+  await says(/^These 3 items \(Walkthrough, Captions and Poster\) are not waiting for anything\./);
+  // A card for several from another area counts them in the same words as the line above the map.
+  const near = (area, more) => ["A", "B"].map(name => ({ id: area + name, title: `${area} ${name}`, area, ...more?.(name), ...after() }));
+  await setup([resting, ...["A", "B"].map(name => ({ id: "shop" + name, title: "Shop " + name, state: "running", from: "boss" })), { id: "film", title: "Films", state: "todo", from: "boss" }],
+    { [BOSS]: planFile([...["r1", "r2", "r3", "r4"].map((id, n) => ({ id, title: "Route " + n, area: "Mostar", ...after(...n ? ["r" + n] : []) })),
+      ...near("Decisions"), ...near("Shop", name => ({ thread: "shop" + name })), ...near("Film", () => ({ thread: "film" })),
+      ...["Decisions", "Shop", "Film"].map(area => ({ id: "m" + area, title: "Mostar after " + area, area: "Mostar", ...after(area + "A", area + "B") }))]) }, { "local:boss": { told: true, view: "areas" } });
+  await turn("Map");
+  for (const [area, words] of [["Decisions", "2 steps"], ["Shop", "2 threads"], ["Film", "2 items"]]) {
+    await item(area + ": " + words).click();
+    await says(new RegExp(`^These ${words} \\(`));
+    await page.keyboard.press("Escape");
+  }
+  assert.match(await item("Shop: 2 threads").getAttribute("aria-label"), /^Shop: 2 threads, Working/);
+  // Threads that the plan lacks are another sign of the same, and one button is enough.
+  await setup([...towns(0), ...["m", "n"].map(id => ({ id, title: "Missing " + id, state: "running", from: "boss" }))], { [BOSS]: planFile(town(), 1, minutesAgo(152)) });
+  await turn("Map");
+  await says("2 threads are not in the plan yet.");
+  await says(notice);
+  assert.equal(await ask.count(), 1);
   await page.evaluate(key => { localStorage.removeItem(key); localStorage.removeItem("threadwall.view.v1"); sessionStorage.removeItem("fleet"); sessionStorage.removeItem("plans"); }, MARKS);
 }
 
@@ -654,6 +1049,7 @@ export async function areasTest({ page, board, card, back, scenario, settled, ca
   await areas.first().waitFor();
   assert.deepEqual(await areas.evaluateAll(rows => rows.map(row => row.firstElementChild.textContent)), ["Maps", "Shop", "Site", "Other"]);
   assert.equal(await map.locator(".kb-areas circle").count(), 61);
+  assert.deepEqual((await map.locator(".kb-areas .kb-map-head").allTextContents()).slice(0, 3), ["Now", "Next", "3"]);
   await shot("areas");
   await page.evaluate(now => window.patchThread("a", { runtime: null, latestRun: { runId: "a", status: "completed", completedAt: now }, lastVisitedAt: now,
     settledOverride: "settled", settledAt: now }), new Date().toISOString());
@@ -673,13 +1069,46 @@ export async function areasTest({ page, board, card, back, scenario, settled, ca
     await page.setViewportSize({ width, height: 780 });
     await settled();
     await boardFills(page);
-    assert.ok(await page.evaluate(() => [".kb-map-body", ".kb-areas"].every(name => {
-      const node = document.querySelector(name);
-      return node.scrollWidth <= node.clientWidth + 1;
-    })), "The areas do not fit at " + width);
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll(".kb-map-body > :not(.kb-map-stage)")].every(node => node.scrollWidth <= node.clientWidth + 1)), "The areas do not fit at " + width);
     await shot("areas-" + width);
   }
   await page.setViewportSize({ width: 1440, height: 860 });
+
+  // A row says every state in words, for a pointer and for a screen reader, and its dots differ in more than colour.
+  await fleetOf({ page, scenario }, [resting, { id: "a", title: "Helper a", state: "running", from: "boss" }, { id: "b", title: "Helper b", state: "unread", from: "boss" }],
+    { [BOSS]: planFile([{ id: "x", title: "At work", thread: "a", area: "Customer accounts and identity", after: [] },
+      { id: "y", title: "To review", thread: "b", area: "Customer accounts and identity", after: [] }, { id: "z", title: "Can start", area: "Customer accounts and identity", after: [] },
+      { id: "done", title: "Chosen", area: "Customer accounts and identity", done: true, after: [] }, { id: "gone", title: "Gone", thread: "nowhere", area: "Shop", after: [] },
+      { id: "last", title: "The last one", area: "Shop", after: ["x", "y"] }, { id: "end", title: "The end", area: "Shop", after: ["last"] }]) }, { "local:boss": { told: true, view: "areas" } });
+  await page.locator(".kb-tools").getByRole("button", { name: "Map", exact: true }).click();
+  await areas.first().waitFor();
+  assert.deepEqual(await areas.evaluateAll(rows => rows.map(row => [row.getAttribute("aria-label"), row.title])), [
+    ["Customer accounts and identity, 4 items, 1 settled, 1 working, 1 review, 1 to do (1 ready)", "Customer accounts and identity\n1 settled · 1 working · 1 review · 1 to do (1 ready)"],
+    ["Shop, 3 items, 0 settled, 2 to do, 1 not found", "Shop\n0 settled · 2 to do · 1 not found"]]);
+  assert.ok(await areas.first().locator("strong").evaluate(node => node.scrollWidth <= node.clientWidth), "A long area is cut off in a wide window");
+  assert.equal(await map.locator('.kb-areas rect[data-state="review"]').count(), 1);
+  // A card from another area says its state first, as a long name would push it out.
+  await areas.filter({ hasText: "Shop" }).click();
+  assert.match(await map.locator('.kb-map-card[data-guest="true"] .kb-map-state').first().textContent(), /^(Working|Review) · Customer accounts/);
+
+  // What waits for the user comes first. Its name leads to its card, in whichever area that is.
+  await fleetOf({ page, scenario }, [resting, { id: "a", title: "Publish the store listing", state: "approval", from: "boss" }, { id: "b", title: "Record the demo video", state: "unread", from: "boss" }],
+    { [BOSS]: planFile([...big(64).map(({ thread, ...item }) => item), { id: "p", title: "P", thread: "a", area: "Shop", after: [] }, { id: "q", title: "Q", thread: "b", area: "Site", after: [] }]) });
+  await page.locator(".kb-tools").getByRole("button", { name: "Map", exact: true }).click();
+  await says("2 need you. Start with Publish the store listing: it needs approval. 4 steps can start now.");
+  assert.equal(await map.locator(".kb-map-card", { hasText: "Publish the store listing" }).count(), 0);
+  await mode("Publish the store listing").press("Enter");
+  await page.waitForFunction(() => document.querySelector('.kb-area[aria-pressed="true"]')?.textContent.startsWith("Shop"));
+  await page.waitForFunction(() => document.activeElement?.matches('.kb-map-card[aria-pressed="true"]') && document.activeElement.textContent.includes("Publish the store listing"));
+  assert.ok(await page.evaluate(() => { const { top, bottom } = document.activeElement.getBoundingClientRect(); return top >= 0 && bottom <= innerHeight; }), "The card stays out of sight");
+
+  // Changing the view starts at its top.
+  await show(big(70));
+  await mode("Whole plan").click();
+  await map.locator(".kb-map-body").evaluate(node => node.scrollTo(0, 400));
+  await mode("By area").click();
+  await areas.first().waitFor();
+  assert.equal(await map.locator(".kb-map-body").evaluate(node => node.scrollTop), 0);
 
   // A choice by hand stays with this orchestrator, without marking a thread that is not one.
   await show(big(61), {});
@@ -707,6 +1136,8 @@ export async function areasTest({ page, board, card, back, scenario, settled, ca
   await says("The Route plan goes with your next message.");
   assert.deepEqual(await marks(), { "local:boss": { started: true, told: false } });
   assert.equal(await mode("Turn on Orchestrator").count(), 0);
+  // It was never asked and has no plan, so there is nothing to cancel but the option itself.
+  assert.equal(await mode("Cancel").count(), 0);
   await mode("Open thread").click();
   await page.waitForURL(origin + "/local/boss*");
   await back.click();
@@ -716,15 +1147,23 @@ export async function areasTest({ page, board, card, back, scenario, settled, ca
   await show([{ id: "x", title: "Something else", after: ["nobody"] }]);
   await says("2 threads are not in the plan yet.");
   await says("1 part of the plan could not be used.");
-  await mode("Ask for an update").click();
+  await mode("Ask for an update").press("Enter");
   await says("The Route plan goes with your next message.");
-  assert.deepEqual(await marks(), { "local:boss": { told: false } });
-  await page.evaluate(() => window.patchThread("boss", { latestRun: { runId: "now", status: "running", startedAt: new Date().toISOString(), completedAt: null } }));
+  // The button is gone, so the one in its place has the focus.
+  await page.waitForFunction(() => document.activeElement?.textContent === "Open thread" && document.activeElement.closest(".kb-map-notices"));
+  assert.deepEqual(await marks(), { "local:boss": { told: false, again: true } });
+  await page.evaluate(() => window.patchThread("boss", { runtime: { status: "running", activeRunId: "now", providerInstanceId: "codex" },
+    latestRun: { runId: "now", status: "running", startedAt: new Date().toISOString(), completedAt: null } }));
   await page.evaluate(([key]) => localStorage.setItem(key, '{"local:boss":{"told":true}}'), [MARKS]);
   await page.evaluate(key => window.dispatchEvent(new StorageEvent("storage", { key, storageArea: localStorage })), MARKS);
   await map.getByText("The Route plan goes with your next message.").waitFor({ state: "detached" });
   assert.equal(await map.getByText("not in the plan yet").count(), 0);
-  await page.evaluate(() => window.patchThread("boss", { latestRun: { runId: "now", status: "completed", completedAt: new Date().toISOString() } }));
+  await page.evaluate(() => window.patchThread("boss", { runtime: null, latestRun: { runId: "now", status: "completed", completedAt: new Date().toISOString() } }));
+  await says("2 threads are not in the plan yet.");
+  // Parked on its helpers' work, it is not free: the board has it in Working.
+  await page.evaluate(() => window.patchThread("boss", { runtime: { status: "idle", activeRunId: null, providerInstanceId: "codex" } }));
+  await map.getByText("not in the plan yet").waitFor({ state: "detached" });
+  await page.evaluate(() => window.patchThread("boss", { runtime: null }));
   await says("2 threads are not in the plan yet.");
   // T3 hides a finished helper, so nobody could settle it. It is over, and the plan does not need it.
   const resolved = ["a", "b"].map(id => ({ id, title: "Helper " + id, state: "done", from: "boss", subagent: "mcp" }));
@@ -779,7 +1218,11 @@ export async function mapThemeTest({ page, scenario, settled, capture }) {
       return [".kb-map-name", ".kb-map-state", ".kb-map-note", ".kb-map-head", ".kb-area strong", ".kb-area span", ".kb-map-read p"].flatMap(selector =>
         [...document.querySelectorAll(selector)].flatMap(node => {
           const back = [];
-          for (let at = node; at; at = at.parentElement) back.unshift(getComputedStyle(at).backgroundColor);
+          for (let at = node; at; at = at.parentElement) {
+            back.unshift(getComputedStyle(at).backgroundColor);
+            // The band lies behind the critical route without holding its cards.
+            if (at.matches('.kb-map-card[data-critical="true"]')) back.unshift(getComputedStyle(document.querySelector(".kb-map-band")).backgroundColor);
+          }
           const [low, high] = [light(back), light([...back, getComputedStyle(node).color])].sort((a, b) => a - b);
           const contrast = (high + .05) / (low + .05);
           return contrast < 4.5 ? [`${label}: ${selector} ${contrast.toFixed(2)}`] : [];
@@ -803,8 +1246,10 @@ export async function mapThemeTest({ page, scenario, settled, capture }) {
         const boxes = [...row.children].map(node => node.getBoundingClientRect());
         const middles = boxes.map(box => box.top + box.height / 2);
         return { fits: row.scrollWidth <= row.clientWidth + 1 && boxes.every(box => box.right <= innerWidth), one: Math.max(...middles) - Math.min(...middles) <= 1,
+          apart: document.querySelector(".kb-next").getBoundingClientRect().left - document.querySelector(".kb-turn").getBoundingClientRect().right,
           project: document.querySelector(".kb-project")?.getBoundingClientRect().width ?? 999 };
       });
+      assert.ok(columns || width < 512 || at.apart >= 0 && at.apart < 20, `Columns is away from Next thread at ${width} px: ${at.apart}`);
       assert.ok(at.fits && at.project >= 100 && (width < 1248 || at.one), `The controls do not fit at ${width} px: ` + JSON.stringify({ columns, themed: !!look, ...at }));
     }
   }

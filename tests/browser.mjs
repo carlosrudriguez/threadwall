@@ -5,7 +5,7 @@
 import { join } from "node:path";
 import assert from "node:assert/strict";
 import { boardFills, openApp, origin, shortcut, threadFills } from "./build-harness.mjs";
-import { areasTest, badgeTest, mapTest, mapThemeTest, routeToggleTest } from "./map.mjs";
+import { areasTest, badgeTest, mapTest, mapThemeTest, mapTruthTest, routeToggleTest } from "./map.mjs";
 import { outcomeTest, partsTest, settleTest } from "./offline.mjs";
 import { onwardTest, panelTest } from "./panel.mjs";
 import { boardControlsTest, ownThemesTest, themeTest } from "./production.mjs";
@@ -423,6 +423,7 @@ export async function browserTest(root, capture) {
     await badgeTest({ page, board, card, scenario, settled, capture });
     await routeToggleTest({ page, board, card, back, scenario, settled, capture });
     await mapTest({ page, board, card, back, scenario, settled, capture });
+    await mapTruthTest({ page, board, card, scenario, settled, capture });
     await areasTest({ page, board, card, back, scenario, settled, capture });
     await mapThemeTest({ page, scenario, settled, capture });
     await themeTest({ page, card, button, scenario });

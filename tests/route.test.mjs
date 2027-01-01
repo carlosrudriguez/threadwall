@@ -27,7 +27,7 @@ test("the route is the longest unfinished chain", () => {
   assert.deepEqual(g.route, ["b", "c", "d", "e"]);
   assert.equal(g.open.get("b").step, 0);
   assert.deepEqual(g.open.get("x").holds, ["e"]);
-  assert.equal(advice(g).review, "x");
+  assert.deepEqual(advice(g).waiting, ["x"]);
 });
 test("draws no link that another already implies, but still counts it", () => {
   const e = buildRoute([w("a"), w("b", ["a"]), w("c", ["a", "b"])]).open.get("c");
@@ -39,9 +39,30 @@ test("a missing thread is never finished or ready", () => {
 });
 test("says what can start now and what started early", () => {
   const g = buildRoute([w("a"), w("b", ["a"], "working"), w("c", ["a"], "review"), w("alone")]);
-  assert.deepEqual([advice(g).ready, advice(g).review], [["a", "alone"], null]);
+  assert.deepEqual([advice(g).ready, advice(g).waiting], [["a", "alone"], ["c"]]);
   assert.deepEqual([...g.open.values()].filter(n => n.early).map(n => n.id), ["b", "c"]);
   assert.deepEqual(g.loose, ["alone"]);
+});
+test("what waits for the user starts with requests, then with what holds up the most", () => {
+  const g = buildRoute([w("read", [], "review"), w("held", [], "review"), w("next", ["held"]), w("asks", [], "review"), w("away", [], "unknown")]);
+  assert.deepEqual(advice(g).waiting, ["held", "read", "asks"]);
+  assert.deepEqual(advice(g, id => id === "asks" ? "asks" : id === "read" ? "apart" : "").waiting, ["asks", "held"]);
+});
+test("a thread put back in To do is not waiting for the user, not new work, and still holds up the rest", () => {
+  const items = [{ id: "inventory", title: "I", thread: "t", after: [] }, { id: "readme", title: "R", after: ["inventory"] }, { id: "other", title: "O", thread: "u", after: [] },
+    { id: "part", title: "P", thread: "s", after: [] }, { id: "next", title: "N", thread: "s", after: ["part"] }, { id: "set", title: "S", thread: "v", after: [] }];
+  const g = buildRoute(joinWork(items, name => name === "u" ? "review" : name === "v" ? "settled" : "todo", name => name !== "u"));
+  const { ready, waiting, parked } = advice(g);
+  assert.deepEqual([ready, waiting, parked], [[], ["other"], ["inventory", "part"]]);
+  // Only the part of a shared thread whose turn it is was put aside. Settled work is over wherever its card lies.
+  assert.deepEqual([...g.open.values()].map(({ id, ready, parked }) => [id, ready, !!parked]),
+    [["inventory", false, true], ["other", false, false], ["part", false, true], ["readme", false, false], ["next", false, false]].toSorted((a, b) => [...g.open.keys()].indexOf(a[0]) - [...g.open.keys()].indexOf(b[0])));
+  assert.deepEqual([g.settled.map(item => item.id), g.open.get("readme").waits], [["set"], ["inventory"]]);
+  assert.deepEqual(advice(g, id => id === "part" ? "apart" : "").parked, ["inventory"]);
+});
+test("nothing has started early when nobody knows about the one before", () => {
+  const early = state => buildRoute([w("a", [], state), w("b", ["a"], "working")]).open.get("b").early;
+  assert.deepEqual(["todo", "working", "unknown", "missing"].map(early), [true, true, false, false]);
 });
 test("minutes settle a tie only when all are known", () => {
   const two = m => [w("a", [], "todo", { minutes: 5 }), w("b", ["a"], "todo", { minutes: 5 }), w("c", [], "todo", { minutes: 9 }), w("d", ["c"], "todo", m)];
@@ -122,6 +143,19 @@ test("three or more alike become one stack", () => {
   // A stack holds threads or steps without one, never both, as it looks like one of them.
   const mixed = layoutMap(buildRoute([w("a"), w("b", ["a"]), w("c", ["b"]), ...["x", "y", "z", "s"].map(id => w(id, ["a"], "todo", id === "s" ? {} : { thread: id }))]));
   assert.deepEqual(mixed.cards.find(c => c.ids.includes("x")).ids, ["x", "y", "z"]);
+});
+test("a stack never mixes threads whose words differ", () => {
+  const plan = buildRoute([w("a"), w("b", ["a"]), w("c", ["b"]), ...["x", "y", "z", "q"].map(id => w(id, ["a"], "review", { thread: id }))]);
+  const held = look => layoutMap(plan, undefined, look).cards.map(card => card.ids).filter(ids => /[xyzq]/.test(ids[0])).toSorted();
+  assert.deepEqual(held(() => ""), [["x", "y", "z", "q"]]);
+  assert.deepEqual(held(id => id === "y" ? "Needs approval" : ""), [["x", "z", "q"], ["y"]]);
+});
+test("a plan where everything waits for everything before it stays quick", () => {
+  const dense = Array.from({ length: 500 }, (_, i) => w("t" + i, Array.from({ length: i }, (_, j) => "t" + j)));
+  const started = performance.now();
+  const { open, route } = buildRoute(dense);
+  assert.ok(performance.now() - started < 400, `Took ${Math.round(performance.now() - started)} ms`);
+  assert.deepEqual([route.length, open.get("t499").links, open.get("t499").waits.length], [500, ["t498"], 499]);
 });
 test("the largest plan Threadwall reads still opens", () => {
   const big = Array.from({ length: 1000 }, (_, i) => w("t" + i, i > 9 ? ["t" + (i - 1 - (i * 7) % 9), "t" + (i * 13) % (i - 5)] : []));

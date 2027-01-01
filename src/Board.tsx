@@ -155,6 +155,11 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
   const orchestrators = useOrchestrators(view.map);
   const boss = orchestrators.find(({ id }) => id === view.mapOf) ?? orchestrators[0];
   const mapped = view.layout === "map" ? boss : undefined;
+  // The map shows these where the user has put them. T3 alone decides what is settled.
+  const moved = useMemo(() => new Map(cards.flatMap(card => {
+    const lane = column(card, view);
+    return lane !== card.lane && !card.settled ? [[card.id, lane] as const] : [];
+  })), [cards, view]);
 
   // A narrow window shows the sidebar as a sheet above the page, which must not cover the board.
   useLayoutEffect(() => { if (shown) setOpenMobile(false); }, [shown]);
@@ -341,7 +346,7 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
             Clear filters
           </Button></>}
       </div>}
-      {mapped && <RouteMap key={mapped.id} orchestrator={mapped} shown={shown} open={openCard} />}
+      {mapped && <RouteMap key={mapped.id} orchestrator={mapped} shown={shown} moved={moved} open={openCard} />}
       <div ref={board} className="kb-board" hidden={!!mapped} onScroll={showScrollbar} data-focus={view.focus}
         data-fold-todo={view.foldTodo} data-fold-done={view.foldDone}>
         {visible.map((lane, index) => {

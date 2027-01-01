@@ -22,7 +22,7 @@ export function OrchestratorToggle({ size, multiple, draftId, threadRef }: Promp
   const hint = multiple ? "Choose one model to use Orchestrator"
     : !mark ? "Ask this agent to keep a plan of the threads it starts, for Threadwall’s map"
     : mark.told ? "This agent has been asked to keep a route plan"
-    : "The Route plan goes with your next message";
+    : "The Route plan goes with your next message. Once there is a plan, you can cancel that on the map";
   const change = () => {
     if (multiple || setPromptMark(box, !on)) return;
     sayRefused(on ? "Could not turn off Orchestrator" : "Could not turn on Orchestrator");
