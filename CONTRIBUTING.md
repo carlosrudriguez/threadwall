@@ -12,7 +12,7 @@ Open an issue with your Threadwall version, your T3 Code version, your system, w
 2. Read [AGENTS.md](AGENTS.md). It explains the rules behind the board, for people as well as coding agents.
 3. Keep the change small, and add a test that fails without it: `tests/model.test.mjs` for logic, `tests/themes.test.mjs` for the themes, the browser suites for anything on screen.
 4. Run `npm test` with Node 24 or newer. For an integrated build, review the development requirements below.
-5. Update the [guide](docs/guide.md) if people will notice the change.
+5. Update the [guide](docs/guide.md) and the [feature list](docs/features.md) if people will notice the change.
 
 Use synthetic data in tests and screenshots, and keep T3 Code’s logos out of the repository.
 
@@ -30,7 +30,7 @@ People installing Threadwall only need a [release ZIP](INSTALL.md). The followin
 
 ## Publish a release
 
-1. Update the version, links and compatibility information. Run `npm test` and `npm run verify` from the final source.
+1. Update the version, links and compatibility information. In the [feature list](docs/features.md), give the entries this release includes its version, and correct the totals. Run `npm test` and `npm run verify` from the final source.
 2. Review the branding and dependency notices. Use only synthetic data in screenshots. Never distribute an unmodified upstream build.
 3. Run `npm run package` with a fresh `release/` folder. It verifies the build receipt, theme source and product identity.
 4. Run `node tests/release.mjs` to extract the downloads, compare their payloads and exercise file copies in temporary homes. With Playwright available, add `--browser` to test the installed frontend and import the themes offline. The shell checks run on the current machine. Test each launcher on its target system when available and identify any remaining gaps.

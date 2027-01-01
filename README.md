@@ -38,7 +38,7 @@ The ZIP includes the finished board and all three themes. Installation works off
 - **Your theme.** The board follows your colours, fonts and custom CSS, in light and dark.
 - **Easy to leave.** **⌥⌘K** on macOS, or **Ctrl+Alt+K** elsewhere, switches between Threadwall and the stock app.
 
-The [guide](docs/guide.md) covers every control in detail, including how the board and columns scroll independently.
+The [guide](docs/guide.md) covers every control in detail, including how the board and columns scroll independently. The [feature list](docs/features.md) has everything in short, and says what is not in a release yet.
 
 ## Check provider limits
 
