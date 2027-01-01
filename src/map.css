@@ -53,7 +53,7 @@
   .kb-map-scroll::-webkit-scrollbar { height: var(--app-scrollbar-width); }
   .kb-map-scroll:focus-visible { outline: var(--kb-ring); outline-offset: -2px; }
   .kb-map-stage { position: relative; }
-  .kb-map-stage svg { position: absolute; inset: 0; pointer-events: none; }
+  .kb-map-stage > svg { position: absolute; inset: 0; pointer-events: none; }
   .kb-map-head { position: absolute; top: 0; color: var(--kb-subtle); font-size: var(--kb-caption); }
   .kb-map-band {
     position: absolute;
@@ -91,9 +91,16 @@
   .kb-map-card { padding: 5px 7px; text-align: start; cursor: pointer; }
   .kb-map-stage .kb-map-card { position: absolute; }
   .kb-map-card:hover { border-color: var(--kb-subtle); }
-  .kb-map-card[data-state="todo"] { border-style: dashed; border-color: var(--kb-subtle); }
+  /* A thread is a solid card with an icon. A step of the plan without one is hollow. */
+  .kb-map-card[data-thread="true"] {
+    border-color: color-mix(in srgb, var(--foreground) 32%, transparent);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--foreground) 14%, transparent);
+  }
+  .kb-map-card[data-thread="false"] { border-style: dashed; border-color: var(--kb-subtle); background: transparent; }
+  .kb-map-card[data-thread="false"] > .kb-map-name { font-weight: 400; }
+  .kb-map-name > svg, .kb-map-done svg { display: inline; width: 1em; height: 1em; margin-inline-end: 0.35em; vertical-align: -0.12em; }
   .kb-map-card[data-critical="true"] { padding: 4px 6px; border-width: 2px; border-color: var(--foreground); }
-  .kb-map-card[data-guest="true"] { background: color-mix(in srgb, var(--foreground) 4%, var(--background)); }
+  .kb-map-card[data-guest="true"][data-thread="true"] { background: color-mix(in srgb, var(--foreground) 4%, var(--background)); }
   .kb-map-card[data-stack="true"] { box-shadow: 3px 3px 0 -1px var(--kb-card), 3px 3px 0 0 var(--kb-subtle); }
   .kb-map-card:is([aria-pressed="true"], :focus-visible) { outline: var(--kb-ring); outline-offset: 2px; }
   [data-focus="true"] .kb-map-card:not([data-lit]) { opacity: 0.3; }
@@ -146,7 +153,7 @@
   .kb-map-loose, .kb-map-done { margin-block-start: var(--kb-gap); padding-block-start: var(--kb-gap); border-block-start: 1px solid var(--kb-line); }
   .kb-map-loose h3 { font-weight: 600; }
   .kb-map-loose > div { display: flex; flex-wrap: wrap; gap: var(--kb-gap); padding-block: var(--kb-small); }
-  .kb-map-loose .kb-map-card { width: 158px; height: 60px; }
+  .kb-map-loose .kb-map-card { width: 190px; height: 60px; }
   .kb-map-done summary { width: max-content; cursor: pointer; }
   .kb-map-done ul { columns: 16rem; column-gap: calc(5 * var(--kb-unit)); padding-block: var(--kb-small); font-size: var(--kb-caption); }
   .kb-map-done li { padding-block: 2px; break-inside: avoid; overflow-wrap: anywhere; }

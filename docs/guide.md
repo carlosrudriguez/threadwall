@@ -100,17 +100,18 @@ The card of that thread then shows an **Orchestrator** badge. To ask the agent a
 
 ### Read the map
 
-- **Map** appears beside **Next thread** once there is an orchestrator: a thread with the option on, or one that has started at least two others. **Columns** brings the board back with its search, filters and scroll position. Your choice is remembered.
+- **Map** appears beside **Next thread** once there is an orchestrator: a thread with the option on, or one that has started at least two others, which Threadwall remembers on this device. **Columns** brings the board back with its search, filters and scroll position. Your choice is remembered.
 - The menu at the top left switches between orchestrators. Unfinished ones come first.
 - Columns go from **Now**, which waits for nothing unfinished, to the last step. Settled work folds into the count at the left and the list at the foot. Dashed lines are still waiting. Lines past other columns stay faint until you select a card at either end.
 - Select a card to light up everything it waits for and holds up. **Esc**, **Show all** or a second click lets go. Double-click a card, press **Enter** on a selected one, or choose **Open thread** for its conversation. The arrow keys move between cards.
+- A solid card with a speech bubble is a thread you can open. A hollow, dashed card that says **no thread** is a step of the plan: work that has not started, or a decision. It becomes a solid card once the agent gives it a thread. The line under the orchestrator’s name counts both.
 - States come from the threads themselves: settled, working, in review or to do. Work without a thread of its own, such as a decision of yours, counts as finished once the agent marks it done. Several alike threads share one card.
-- **Started early** marks work that began before something it waits for was finished. **Thread not found** means the plan names a thread that no longer exists. **Could not be checked** means the computer did not answer, and Threadwall asks again when it reconnects.
-- With more than 60 unfinished items and at least two areas in the plan, the map opens **By area**: a row of dots for each area, and the selected one below. Choose **All threads** for everything at once. Each orchestrator keeps your choice.
+- **Started early** marks work that began before something it waits for was finished. **Thread not found** means the plan names a thread that no connected computer has. **Could not be checked** means the computer did not answer, and Threadwall asks again when it reconnects.
+- With more than 60 unfinished items and at least two areas in the plan, the map opens **By area**: a row of dots for each area, and the selected one below. Choose **Whole plan** for everything at once. Each orchestrator keeps your choice.
 
 ### When something is missing
 
-The map says so if the agent has written no plan yet, if the file cannot be read or understood, if parts of it were left out, or if items wait for each other in a circle. With two or more unfinished threads missing from the plan, it offers **Ask for an update**. That only adds the **Route plan** chip to your next message. Threadwall never sends it for you.
+The map says so if the agent has written no plan yet, if its file has gone, as when T3 removes an idle worktree, if the file cannot be read or understood, if parts of it were left out, or if items wait for each other in a circle. With two or more unfinished threads missing from the plan, it offers **Ask for an update**. That only adds the **Route plan** chip to your next message. Threadwall never sends it for you.
 
 The map needs a connection to the computer that holds the plan. In T3 Code without Threadwall, the sent chip reads **Route plan** and looks unavailable, but the agent still receives it.
 
@@ -143,6 +144,6 @@ Themes often give columns and cards one surface, so cards mix in a little of the
 | `.kb-section` | A heading inside a column: Needs you, New, Seen or Snoozed |
 | `.kb-plan` | The New thread button in To do |
 | `.kb-map` | The route map, below the top bar and its controls |
-| `.kb-map-card`, with `data-state="working"`, `review`, `todo`, `missing` or `unknown` | A card on the map. `data-critical="true"` is on the critical route |
+| `.kb-map-card`, with `data-state="working"`, `review`, `todo`, `missing` or `unknown` | A card on the map. `data-thread` is `"true"` for a thread and `"false"` for a step without one. `data-critical="true"` is on the critical route |
 | `.kb-map-line` | A line on the map. `data-critical` is set on the critical route |
 | `.kb-area` | A row of the overview by area |

@@ -23,8 +23,11 @@ import { planPath, ROUTE_PLAN_KIND, routePlanPayload } from "./plan";
 export type Marked = { told: boolean };
 export type MapView = "areas" | "all";
 type Marks = Readonly<Record<string, Marked>>;
-/** `view` is a choice made on the map, which a thread can have without being marked. Only `told` marks one. */
-type Entry = { told?: boolean; view?: MapView };
+/**
+ * `view` is a choice made on the map, which a thread can have without being marked. `started` is set once the thread
+ * was seen to have started others, as T3 stops listing them when they rest. Only `told` marks one.
+ */
+type Entry = { told?: boolean; view?: MapView; started?: true };
 type Entries = Readonly<Record<string, Entry>>;
 
 const MARKS_KEY = "threadwall.orchestrators.v1";
@@ -38,7 +41,8 @@ function decode(value: string | null): Entries {
     const data: unknown = JSON.parse(value ?? "{}");
     if (typeof data !== "object" || data === null || Array.isArray(data)) return NONE;
     return Object.fromEntries(Object.entries(data).flatMap(([id, mark]) => typeof mark !== "object" || mark === null ? [] :
-      [[id, { ...("told" in mark && { told: mark.told === true }), ...((mark.view === "areas" || mark.view === "all") && { view: mark.view }) }]]));
+      [[id, { ...("told" in mark && { told: mark.told === true }), ...("view" in mark && (mark.view === "areas" || mark.view === "all") && { view: mark.view }),
+        ...("started" in mark && mark.started === true && { started: true as const }) }]]));
   } catch {
     return NONE;
   }
@@ -47,6 +51,7 @@ function decode(value: string | null): Entries {
 let text: string | null = null;
 let entries = NONE;
 let marks: Marks = {};
+let starters: readonly string[] = [];
 /** The same objects until the stored text changes, as React's store hook requires. */
 function readEntries() {
   let stored: string | null = null;
@@ -55,10 +60,12 @@ function readEntries() {
     text = stored;
     entries = decode(stored);
     marks = Object.fromEntries(Object.entries(entries).flatMap(([id, { told }]) => told === undefined ? [] : [[id, { told }]]));
+    starters = Object.keys(entries).filter(id => entries[id]!.started);
   }
   return entries;
 }
 const readMarks = () => { readEntries(); return marks; };
+const readStarters = () => { readEntries(); return starters; };
 
 /** Saves the entries, newest last, and drops the oldest ones. Returns false when the device refuses. */
 function save(next: [string, Entry][]) {
@@ -73,6 +80,13 @@ const watchMarks = (changed: () => void) => subscribeLocalStorageKey(MARKS_KEY, 
 const watchView = (changed: () => void) => subscribeLocalStorageKey(VIEW_KEY, changed);
 
 export const useOrchestratorMarks = () => useSyncExternalStore(watchMarks, readMarks);
+export const useStarters = () => useSyncExternalStore(watchMarks, readStarters);
+/** Keeps which threads have started others. They are the first to go when the list is full, as nobody chose them. */
+export function rememberStarters(ids: string[]) {
+  const known = readEntries();
+  const fresh = ids.filter(id => !known[id]?.started);
+  if (fresh.length) save([...fresh.map(id => [id, { ...known[id], started: true }] as [string, Entry]), ...others(...fresh)]);
+}
 
 let viewText: string | null = null;
 let mapEnabled = true;
@@ -98,9 +112,9 @@ export function useIsOrchestrator(id: string) {
 
 /** Turning it on again asks the agent again. Returns false when the device refuses. */
 export const setOrchestrator = (id: string, on: boolean) => {
-  const view = readEntries()[id]?.view;
+  const { told: _, ...kept } = readEntries()[id] ?? {};
   const next = others(id);
-  if (on || view) next.push([id, { ...(on && { told: false }), ...(view && { view }) }]);
+  if (on || Object.keys(kept).length) next.push([id, { ...kept, ...(on && { told: false }) }]);
   return save(next);
 };
 

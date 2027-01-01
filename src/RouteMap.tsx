@@ -3,7 +3,7 @@
  * Draws what routeGraph.ts and mapLayout.ts work out from the live plan. It opens threads, and never changes or sends
  * anything. Words carry every state, as colour alone must not.
  */
-import { Check, ChevronDown, Route } from "lucide-react";
+import { Check, ChevronDown, MessageSquare, Route } from "lucide-react";
 import { Fragment, useMemo, useState, type KeyboardEvent } from "react";
 import { Button } from "../components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../components/ui/menu";
@@ -21,6 +21,11 @@ type Chain = { ids: string[]; up: Set<string>; down: Set<string> };
 const counted = { settled: "settled", working: "working", review: "review", todo: "to do", missing: "not found", unknown: "not checked" } satisfies Record<WorkState, string>;
 const states = Object.keys(counted) as WorkState[];
 const unique = (ids: string[]) => [...new Set(ids)];
+/** "2 threads", or "1 step" for work without a thread. A mixture is "items". */
+function counting(ids: string[], threads: Threads) {
+  const own = ids.filter(id => threads.get(id)?.key).length;
+  return `${ids.length} ${own === 0 ? "step" : own === ids.length ? "thread" : "item"}${ids.length > 1 ? "s" : ""}`;
+}
 const heading = (step: number) => step === 0 ? "Now" : step === 1 ? "Next" : "Step " + (step + 1);
 
 export function RoutePicker({ orchestrators, current, choose }: {
@@ -61,7 +66,7 @@ function Reading({ graph, threads, chain }: { graph: RouteGraph; threads: Thread
     const waits = unique(nodes.flatMap(node => node.waits));
     const cleared = unique(nodes.flatMap(node => node.after)).filter(id => !graph.open.has(id)).length;
     return <>
-      {many && `These ${nodes.length} items (`}<Names ids={chain.ids} threads={threads} />{many && ")"}
+      {many && `These ${counting(chain.ids, threads)} (`}<Names ids={chain.ids} threads={threads} />{many && ")"}
       {waits.length ? <>{many ? " wait for " : " waits for "}<Names ids={waits} threads={threads} />.</> : many ? " are not waiting for anything." : " is not waiting for anything."}
       {cleared > 0 && (cleared > 1 ? ` ${cleared} earlier items are settled.` : " 1 earlier item is settled.")}
       {chain.down.size ? <> Holds up {chain.down.size}: <Names ids={[...chain.down]} threads={threads} />.</> : " Nothing comes after."}
@@ -73,17 +78,17 @@ function Reading({ graph, threads, chain }: { graph: RouteGraph; threads: Thread
   if (!graph.open.size) return graph.settled.length ? "Everything in this plan is settled." : "The plan has no items yet.";
   const { ready, review } = advice(graph);
   return <>
-    {ready.length ? `${ready.length} ${ready.length > 1 ? "items" : "item"} can start now.` : "Nothing else can start yet."}
+    {ready.length ? `${counting(ready, threads)} can start now.` : "Nothing else can start yet."}
     {review && <> Review <bdi>{threads.get(review)?.title}</bdi> first: it holds up {graph.open.get(review)!.holds.length}.</>}
   </>;
 }
 
-/** Words for a card. A guest from another area says which one. */
+/** Words for a card. A guest from another area says which one, and a step without a thread says so. */
 function wordsFor({ ids, guest }: MapCard, graph: RouteGraph, threads: Threads) {
   const node = graph.open.get(ids[0]!)!;
   const thread = threads.get(node.id);
   const state = node.state !== "todo" ? (thread?.status ?? "") + (node.early ? " · started early" : "")
-    : node.ready ? "Ready to start" : `Waiting for ${node.waits.length}`;
+    : (node.ready ? thread?.key ? "Ready to start" : "Ready" : `Waits for ${node.waits.length}`) + (thread?.key ? "" : " · no thread");
   const stack = ids.length > 1;
   return { node, name: guest && stack ? `${node.area}: ${ids.length} items` : thread?.title ?? node.title,
     more: stack && !guest ? ` + ${ids.length - 1} more` : "", state: (guest && !stack ? node.area + " · " : "") + state + (thread?.snoozed ? " · snoozed" : "") };
@@ -100,12 +105,12 @@ function RouteCard({ card, graph, threads, chain, pick, open, placed }: CardProp
   const picked = chain?.ids.includes(node.id) ?? false;
   const keys = unique(ids.flatMap(id => threads.get(id)?.key ?? []));
   const lit = picked || ids.some(id => chain?.up.has(id) || chain?.down.has(id));
-  const label = [name + more, state, node.critical && "on the critical route", node.state !== "todo" && node.waits.length > 0 && `waits for ${node.waits.length}`,
+  const label = [name + more, keys.length > 0 && (keys.length > 1 ? "threads" : "thread"), state, node.critical && "on the critical route", node.state !== "todo" && node.waits.length > 0 && `waits for ${node.waits.length}`,
     node.holds.length > 0 && `holds up ${node.holds.length}`].filter(Boolean).join(", ");
   return (
     <button type="button" className="kb-map-card" aria-pressed={picked} aria-label={label} title={[...ids.map(id => threads.get(id)?.title), state].join("\n")}
       style={placed ? { left: card.x, top: card.y, width: CARD.width, height: CARD.height } : undefined}
-      data-map-key={card.key} data-state={node.state} data-ready={node.ready} data-critical={node.critical} data-guest={card.guest}
+      data-map-key={card.key} data-thread={keys.length > 0} data-state={node.state} data-ready={node.ready} data-critical={node.critical} data-guest={card.guest}
       data-stack={ids.length > 1} data-lit={lit || undefined}
       // The second click of a double click must not undo the first.
       onClick={event => { if (event.detail < 2) pick(picked ? null : ids); }}
@@ -115,7 +120,7 @@ function RouteCard({ card, graph, threads, chain, pick, open, placed }: CardProp
         event.preventDefault();
         open(keys[0]!);
       }}>
-      <span className="kb-map-name" dir="auto">{name}{more}</span>
+      <span className="kb-map-name" dir="auto">{keys.length > 0 && <MessageSquare aria-hidden />}{name}{more}</span>
       <span className="kb-map-state">{state}</span>
     </button>
   );
@@ -155,7 +160,7 @@ function Stage({ layout, ...rest }: Omit<CardProps, "card"> & { layout: MapLayou
     <div className="kb-map-scroll" tabIndex={0} role="region" aria-label="Route map">
       <div className="kb-map-stage" style={{ width, height }} data-focus={!!chain} onKeyDown={event => navigate(event, cards)}>
         {graph.route.length > 0 && <div className="kb-map-band" style={{ height: MAP.top + CARD.height }}>
-          <strong>Critical route · {graph.route.length} left</strong>{graph.ties > 1 && ` · one of ${graph.ties} equally long`}
+          <strong>Critical route · {graph.route.length} left</strong>{graph.ties > 1 && ` · one of ${graph.ties > 9 ? "several" : graph.ties} equally long`}
         </div>}
         {Array.from({ length: steps }, (_, step) => <div key={step} className="kb-map-head" style={{ left: columnAt(step) }}>{heading(step)}</div>)}
         <svg width={width} height={height} aria-hidden>
@@ -198,6 +203,7 @@ function Notices({ orchestrator, route, open }: { orchestrator: Orchestrator; ro
     : problem === "broken" ? graph ? "The newest plan could not be understood, so this shows the last good one."
       : "The plan file could not be understood. Ask the orchestrator to fix it."
     : problem === "unreadable" ? "The plan cannot be read from this computer right now." + (graph ? " This is the last one it gave." : "")
+    : problem === "none" && graph ? "The plan file is gone. This is the last plan it held."
     : problem === "none" && marked && !pending ? "No plan yet. The orchestrator writes it before it starts its first thread."
     : null;
   const ask = (label: string) => <Button variant="outline" size="compact"
@@ -206,7 +212,7 @@ function Notices({ orchestrator, route, open }: { orchestrator: Orchestrator; ro
   const may = !pending && !working;
   return <div className="kb-map-notices" role="status">
     {wrong && <p>{wrong} {may && marked && (problem === "none" || problem === "broken") && ask("Ask for an update")}</p>}
-    {problem === "none" && !marked && <p>This thread is organising others. Turn on Orchestrator to see how they depend on each other. {ask("Turn on Orchestrator")}</p>}
+    {problem === "none" && !graph && !marked && <p>This thread is organising others. Turn on Orchestrator to see how they depend on each other. {ask("Turn on Orchestrator")}</p>}
     {ignored > 0 && graph && <p>{ignored} {ignored > 1 ? "parts" : "part"} of the plan could not be used.</p>}
     {lacking && may && <p>{unplanned.length} threads are not in the plan yet. {problem === null && ask("Ask for an update")}</p>}
     {pending && <p>The Route plan goes with your next message. <Button variant="outline" size="compact" onClick={() => open(id)}>Open thread</Button></p>}
@@ -237,6 +243,10 @@ export function RouteMap({ orchestrator, shown, open }: { orchestrator: Orchestr
     down: new Set(ids.flatMap(id => graph.open.get(id)!.holds)) } : null;
   const counts = new Map(states.map(state => [state, state === "settled" ? graph?.settled.length ?? 0
     : [...graph?.open.values() ?? []].filter((node: RouteNode) => node.state === state).length]));
+  const all = [...graph?.open.keys() ?? [], ...graph?.settled.map(item => item.id) ?? []];
+  const steps = [...graph?.open.values() ?? [], ...graph?.settled ?? []].filter(item => !item.thread).length;
+  const owned = unique(all.flatMap(id => threads.get(id)?.key ?? [])).length;
+  const kinds = [owned && `${owned} ${owned > 1 ? "threads" : "thread"}`, steps && `${steps} ${steps > 1 ? "steps" : "step"}`].filter(Boolean).join(" and ");
   const present = states.filter(state => counts.get(state));
   const cards = { graph: graph!, threads, chain, pick, open };
   /** The button that does this goes with the selection, so focus moves to the card that had it. */
@@ -253,7 +263,7 @@ export function RouteMap({ orchestrator, shown, open }: { orchestrator: Orchestr
       <div className="kb-map-boss">
         <div><strong dir="auto">{orchestrator.title}</strong><Button variant="ghost-muted" size="compact" onClick={() => open(orchestrator.id)}>Open orchestrator</Button></div>
         {graph && present.length > 0 && <>
-          <p className="kb-map-note">{present.map(state => `${counts.get(state)} ${counted[state]}`).join(" · ")}</p>
+          <p className="kb-map-note">{kinds && kinds + ": "}{present.map(state => `${counts.get(state)} ${counted[state]}`).join(" · ")}</p>
           <div className="kb-map-meter" aria-hidden>{present.map(state => <i key={state} data-state={state} style={{ flexGrow: counts.get(state) }} />)}</div>
         </>}
       </div>
@@ -267,7 +277,7 @@ export function RouteMap({ orchestrator, shown, open }: { orchestrator: Orchestr
             {(["areas", "all"] as const).map(view => {
               const on = (area !== undefined) === (view === "areas");
               return <Button key={view} variant={on ? "outline" : "ghost-muted"} size="compact" aria-pressed={on} onClick={() => turn(view)}>
-                {view === "areas" ? "By area" : "All threads"}
+                {view === "areas" ? "By area" : "Whole plan"}
               </Button>;
             })}
           </div>}
@@ -284,7 +294,7 @@ export function RouteMap({ orchestrator, shown, open }: { orchestrator: Orchestr
             <summary>{graph.settled.length} settled</summary>
             <ul>{graph.settled.map(({ id, title }) => {
               const thread = threads.get(id);
-              return <li key={id}>{thread?.key ? <button type="button" dir="auto" onClick={() => open(thread.key!)}>{thread.title}</button>
+              return <li key={id}>{thread?.key ? <button type="button" dir="auto" onClick={() => open(thread.key!)}><MessageSquare aria-hidden />{thread.title}</button>
                 : <span dir="auto">{thread?.title ?? title}</span>}</li>;
             })}</ul>
           </details>}

@@ -119,6 +119,9 @@ test("one long chain, no connections, and nothing at all", () => {
 test("three or more alike become one stack", () => {
   const layout = layoutMap(buildRoute([w("a"), w("b", ["a"]), w("c", ["b"]), ...["x", "y", "z"].map(id => w(id, ["a"]))]));
   assert.deepEqual(layout.cards.find(c => c.ids.includes("x")).ids, ["x", "y", "z"]);
+  // A stack holds threads or steps without one, never both, as it looks like one of them.
+  const mixed = layoutMap(buildRoute([w("a"), w("b", ["a"]), w("c", ["b"]), ...["x", "y", "z", "s"].map(id => w(id, ["a"], "todo", id === "s" ? {} : { thread: id }))]));
+  assert.deepEqual(mixed.cards.find(c => c.ids.includes("x")).ids, ["x", "y", "z"]);
 });
 test("the largest plan Threadwall reads still opens", () => {
   const big = Array.from({ length: 1000 }, (_, i) => w("t" + i, i > 9 ? ["t" + (i - 1 - (i * 7) % 9), "t" + (i * 13) % (i - 5)] : []));

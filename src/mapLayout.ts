@@ -20,7 +20,7 @@ export type MapLine = {
 };
 export type MapLayout = { cards: MapCard[]; lines: MapLine[]; width: number; height: number; steps: number };
 
-export const CARD = { width: 158, height: 60, gap: 46, row: 12 };
+export const CARD = { width: 190, height: 60, gap: 46, row: 12 };
 /** The column of settled work at the start, and the headings above the cards. */
 export const MAP = { rail: 62, top: 50 };
 const LANE = { height: 12, row: 6 };
@@ -55,8 +55,8 @@ function groupCards(shown: RouteNode[], after: Map<string, string[]>, area: stri
   const groups = new Map<string, RouteNode[]>();
   const guest = (node: RouteNode) => area !== undefined && !node.critical && node.area !== area;
   for (const node of shown) {
-    const key = JSON.stringify(node.critical ? [node.id] : guest(node) ? ["guest", node.area, node.step, node.state]
-      : [node.step, node.state, node.area, node.links, after.get(node.id)]);
+    const key = JSON.stringify(node.critical ? [node.id] : guest(node) ? ["guest", node.area, node.step, node.state, !!node.thread]
+      : [node.step, node.state, !!node.thread, node.area, node.links, after.get(node.id)]);
     groups.set(key, [...groups.get(key) ?? [], node]);
   }
   return [...groups.values()].flatMap(group => group.length > (guest(group[0]!) ? 1 : 2) ? [group] : group.map(node => [node]))

@@ -68,7 +68,7 @@ Three themes give the board and the whole app the look of these screenshots. Thr
 
 ## Privacy
 
-Threadwall uses the app’s existing connection. It adds no server, account, analytics or outside service. Three preferences, `threadwall.enabled.v1`, `threadwall.view.v1` and `threadwall.orchestrators.v1`, stay on your device. They hold whether the board is on, your display choices, thread and project identifiers with their positions, and which threads have **Orchestrator** on. They never contain message text, titles or searches.
+Threadwall uses the app’s existing connection. It adds no server, account, analytics or outside service. Three preferences, `threadwall.enabled.v1`, `threadwall.view.v1` and `threadwall.orchestrators.v1`, stay on your device. They hold whether the board is on, your display choices, thread and project identifiers with their positions, and which threads have **Orchestrator** on or have started several others. They never contain message text, titles or searches.
 
 Moving a card only changes your board, with one exception: moving it into or out of **Settled** settles or un-settles the thread in the app. The board never sends a prompt, grants a permission or stops a run. With **Orchestrator** on, your own next message carries a visible note that asks the agent to keep a plan file in its working folder.
 

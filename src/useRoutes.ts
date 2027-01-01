@@ -22,7 +22,7 @@ import { useConnectedEnvironmentIds } from "../state/environments";
 import { projectEnvironment } from "../state/projects";
 import { useEnvironmentScopeDenied } from "../state/session";
 import { useUiStateStore } from "../uiStateStore";
-import { useOrchestratorMarks } from "./orchestrators";
+import { rememberStarters, useOrchestratorMarks, useStarters } from "./orchestrators";
 import { parsePlan, planPath, type Plan } from "./plan";
 import { buildRoute, joinWork, nameAreas, type RouteGraph, type WorkState } from "./routeGraph";
 import { threadState } from "./useThreadwall";
@@ -80,7 +80,8 @@ async function askThread({ environmentId, threadId }: ScopedThreadRef, fields: r
   return answer._tag === "Success" ? answer.value : isGone(squashAtomCommandFailure(answer)) ? "gone" as const : null;
 }
 
-let turn = Promise.resolve();
+/** One queue for each computer, so that a slow one holds up only its own threads. */
+const turns = new Map<string, Promise<void>>();
 /**
  * Answers by card, for the session. Anything not final is asked again after a while, when something else changes.
  * A lookup that fails leaves the answer from before, if any, and `again` lets it be made at once.
@@ -96,18 +97,22 @@ function lookups<T>(ask: (thread: ScopedThreadRef) => Promise<{ value: T; final:
   const want = (ids: string[]) => {
     const fresh = ids.filter(id => (until.get(id) ?? 0) <= Date.now());
     for (const id of fresh) until.set(id, Infinity);
-    for (let start = 0; start < fresh.length; start += AT_ONCE) {
-      const batch = fresh.slice(start, start + AT_ONCE);
-      turn = turn.then(async () => {
-        const answers = await Promise.all(batch.map(async id => {
-          const thread = parseScopedThreadKey(id);
-          const answer = thread && await ask(thread);
+    const waiting = new Map<string, { id: string; thread: ScopedThreadRef }[]>();
+    for (const id of fresh) {
+      const thread = parseScopedThreadKey(id);
+      if (thread) waiting.set(thread.environmentId, [...waiting.get(thread.environmentId) ?? [], { id, thread }]);
+    }
+    for (const [computer, list] of waiting) for (let start = 0; start < list.length; start += AT_ONCE) {
+      const batch = list.slice(start, start + AT_ONCE);
+      turns.set(computer, (turns.get(computer) ?? Promise.resolve()).then(async () => {
+        const answers = await Promise.all(batch.map(async ({ id, thread }) => {
+          const answer = await ask(thread);
           if (!answer?.final) until.set(id, Date.now() + AGAIN_MS);
           if (!answer) failed.add(id);
           return [id, answer ? answer.value : useAnswers.getState()[id] ?? unanswered] as const;
         }));
         useAnswers.setState(Object.fromEntries(answers));
-      });
+      }));
     }
   };
   return { useAnswers, want, again };
@@ -134,10 +139,11 @@ const absentees = lookups<Absent>(async ref => {
 
 const keyOf = (shell: EnvironmentThreadShell) => scopedThreadKey(scopeThreadRef(shell.environmentId, shell.id));
 
-/** Marked threads, and those that started at least two others. Unfinished first, then the newest. */
+/** Marked threads, and those that started at least two others, now or earlier. Unfinished first, then the newest. */
 export function useOrchestrators(active: boolean): Orchestrator[] {
   const shells = useQuietThreadShells();
   const marks = useOrchestratorMarks();
+  const starters = useStarters();
   const projects = useProjects();
   const connected = useConnectedEnvironmentIds();
   const excluded = useUiStateStore(state => state.sidebarExcludedEnvironmentIds);
@@ -148,7 +154,7 @@ export function useOrchestrators(active: boolean): Orchestrator[] {
     launchers.want(shells.filter(shell => shell.source.creationSource === "mcp" && !shell.lineage.parentThreadId
       && connected.includes(shell.environmentId)).map(keyOf));
   }, [active, shells, connected]);
-  return useMemo(() => {
+  const found = useMemo(() => {
     if (!active) return [];
     const started = new Map<string, string[]>();
     for (const shell of shells) {
@@ -159,7 +165,7 @@ export function useOrchestrators(active: boolean): Orchestrator[] {
       if (from) started.set(from, [...started.get(from) ?? [], keyOf(shell)]);
     }
     return shells.filter(shell => shell.archivedAt == null && !excluded.includes(shell.environmentId)
-      && (Object.hasOwn(marks, keyOf(shell)) || (started.get(keyOf(shell))?.length ?? 0) > 1))
+      && (Object.hasOwn(marks, keyOf(shell)) || starters.includes(keyOf(shell)) || (started.get(keyOf(shell))?.length ?? 0) > 1))
       .toSorted((a, b) => Number(a.settledOverride === "settled") - Number(b.settledOverride === "settled")
         || b.createdAt.localeCompare(a.createdAt))
       .map(shell => {
@@ -168,14 +174,16 @@ export function useOrchestrators(active: boolean): Orchestrator[] {
           settled: shell.settledOverride === "settled", working: shell.latestRun?.status === "running",
           marked: Object.hasOwn(marks, keyOf(shell)), started: started.get(keyOf(shell)) ?? [] };
       });
-  }, [active, shells, marks, projects, excluded, launchedBy]);
+  }, [active, shells, marks, starters, projects, excluded, launchedBy]);
+  useEffect(() => rememberStarters(found.flatMap(({ id, marked, started }) => !marked && started.length > 1 ? [id] : [])), [found]);
+  return found;
 }
 
 type PlanFile = { problem: "none" | "broken" | "unreadable" | null; plan: Plan | null };
 const usePlans = create<Readonly<Record<string, PlanFile>>>()(() => ({}));
 const lastRead = new Map<string, number>();
 
-/** A later read that fails keeps the plan from before. One that finds no file does not. */
+/** A later read that fails keeps the plan from before, and so does one that finds no file, as T3 removes idle worktrees. */
 async function readPlan(id: string, { environmentId, threadId }: ScopedThreadRef, cwd: string) {
   const started = Date.now();
   lastRead.set(id, started);
@@ -187,10 +195,37 @@ async function readPlan(id: string, { environmentId, threadId }: ScopedThreadRef
   const file = answer._tag === "Success" ? answer.value : null;
   const plan = file && file.exists !== false && !file.truncated ? parsePlan(file.contents) : null;
   const problem = !file ? "unreadable" : file.exists === false ? "none" : plan ? null : "broken";
-  usePlans.setState(state => ({ [id]: { problem, plan: plan ?? (problem === "none" ? null : state[id]?.plan ?? null) } }));
+  usePlans.setState(state => ({ [id]: { problem, plan: plan ?? state[id]?.plan ?? null } }));
 }
 
 const NO_THREADS: ReadonlyMap<string, RouteThread> = new Map();
+
+/**
+ * Where each thread of a plan runs, by its id there, and which to look up. A plan names threads by id alone: most run
+ * beside the orchestrator, and others on a linked computer.
+ */
+function locate(plan: Plan | null, environmentId: string | null, connected: readonly string[], live: ReadonlyMap<string, unknown>,
+  absent: Readonly<Record<string, Absent>>) {
+  const places: { name: string; key: string; other?: Absent | undefined }[] = [];
+  const unlisted: string[] = [];
+  for (const name of new Set(plan?.items.map(item => item.thread))) {
+    if (!name || !environmentId) continue;
+    const home = `${environmentId}:${name}`;
+    const linked = connected.filter(other => other !== environmentId).map(other => `${other}:${name}`);
+    const listed = [home, ...linked].find(key => live.has(key));
+    if (listed) {
+      places.push({ name, key: listed });
+      continue;
+    }
+    const gone = absent[home]?.state === "missing";
+    unlisted.push(home, ...gone ? linked : []);
+    const found = gone && linked.find(key => absent[key] && absent[key].state !== "missing" && absent[key].state !== "unknown");
+    // Until every computer has said that it lacks the thread, nobody knows.
+    places.push(found ? { name, key: found, other: absent[found] }
+      : { name, key: home, other: gone && linked.some(key => absent[key]?.state !== "missing") ? { state: "unknown" } : absent[home] });
+  }
+  return { places, unlisted };
+}
 
 /** The route of one orchestrator. Reads its plan only while `reading`, again when its thread changes. */
 export function useRoute(orchestrator: Orchestrator | null, reading: boolean): RouteState {
@@ -200,7 +235,8 @@ export function useRoute(orchestrator: Orchestrator | null, reading: boolean): R
   const thread = useMemo(() => id === null ? null : parseScopedThreadKey(id), [id]);
   const environmentId = thread?.environmentId ?? null;
   const denied = useEnvironmentScopeDenied(environmentId, AuthFilesystemReadScope);
-  const online = useConnectedEnvironmentIds().includes(environmentId!);
+  const connected = useConnectedEnvironmentIds();
+  const online = connected.includes(environmentId!);
   const updated = useThreadShell(thread)?.updatedAt;
   const readable = online && !denied && folder !== null;
   useEffect(() => {
@@ -216,10 +252,9 @@ export function useRoute(orchestrator: Orchestrator | null, reading: boolean): R
   const now = new Date(useSnoozeWakeClock(shells)).toISOString();
   const absent = absentees.useAnswers();
   const live = useMemo(() => new Map(shells.map(shell => [keyOf(shell), shell])), [shells]);
-  const named = useMemo(() => new Map(plan?.items.flatMap(item => item.thread && environmentId
-    ? [[item.id, `${environmentId}:${item.thread}`] as const] : [])), [plan, environmentId]);
-  const away = JSON.stringify([...new Set(named.values())].filter(key => !live.has(key)));
-  useEffect(() => { if (online) absentees.again(); }, [online]);
+  const { places, unlisted } = useMemo(() => locate(plan, environmentId, connected, live, absent), [plan, environmentId, connected, live, absent]);
+  const away = JSON.stringify(unlisted);
+  useEffect(() => { if (online) absentees.again(); }, [online, connected]);
   useEffect(() => { if (reading && online) absentees.want(JSON.parse(away) as string[]); }, [reading, online, away, updated]);
 
   const look = (key: string, shell: EnvironmentThreadShell) => {
@@ -230,19 +265,19 @@ export function useRoute(orchestrator: Orchestrator | null, reading: boolean): R
     return { ...seen, over };
   };
   const states: Record<string, WorkState> = {};
-  const known = new Map<string, Omit<RouteThread, "key">>();
+  /** By the id in the plan, as `states`. */
+  const known = new Map<string, RouteThread>();
   let complete = true;
-  for (const key of new Set(named.values())) {
+  for (const { name, key, other } of places) {
     const shell = live.get(key);
-    const other = absent[key];
     if (shell) {
       const { lane, status, urgent, over } = look(key, shell);
-      states[key] = over ? "settled" : lane === "running" ? "working" : lane === "review" ? "review" : "todo";
-      known.set(key, { title: shell.title, status: lane === "review" && !urgent ? gt`Review` : status, snoozed: effectiveSnoozed(shell, { now }) });
+      states[name] = over ? "settled" : lane === "running" ? "working" : lane === "review" ? "review" : "todo";
+      known.set(name, { key, title: shell.title, status: lane === "review" && !urgent ? gt`Review` : status, snoozed: effectiveSnoozed(shell, { now }) });
     } else if (other) {
-      states[key] = other.state;
+      states[name] = other.state;
       const status = other.state === "missing" ? gt`Thread not found` : other.state === "unknown" ? gt`Could not be checked` : gt`Review`;
-      known.set(key, { title: other.title ?? "", status, snoozed: false });
+      known.set(name, { ...(other.state !== "missing" && { key }), title: other.title ?? "", status, snoozed: false });
     } else complete = false;
   }
 
@@ -251,16 +286,14 @@ export function useRoute(orchestrator: Orchestrator | null, reading: boolean): R
   const graph = useMemo(() => {
     if (!plan) return null;
     const stateOf = JSON.parse(summary) as Record<string, WorkState>;
-    return buildRoute(joinWork(nameAreas(plan.items), key => stateOf[`${environmentId}:${key}`] ?? "missing"));
-  }, [plan, summary, environmentId]);
+    return buildRoute(joinWork(nameAreas(plan.items), name => stateOf[name] ?? "missing"));
+  }, [plan, summary]);
   const uses = new Map<string, number>();
-  for (const key of named.values()) uses.set(key, (uses.get(key) ?? 0) + 1);
+  plan?.items.forEach(({ thread: name }) => { if (name) uses.set(name, (uses.get(name) ?? 0) + 1); });
   const threads = new Map<string, RouteThread>(plan?.items.map(item => {
-    const key = named.get(item.id);
-    const info = key === undefined ? undefined : known.get(key);
+    const info = item.thread ? known.get(item.thread) : undefined;
     // Items that share a thread keep their own names, as its title cannot tell them apart.
-    const title = info?.title && uses.get(key!) === 1 ? info.title : item.title;
-    return [item.id, { title, status: info?.status ?? "", snoozed: info?.snoozed ?? false, ...(key && states[key] !== "missing" && { key }) }];
+    return [item.id, { status: "", snoozed: false, ...info, title: info?.title && uses.get(item.thread!) === 1 ? info.title : item.title }];
   }));
 
   // A thread that has just left the live list takes a moment to look up. The picture from before stays until then.
@@ -268,7 +301,7 @@ export function useRoute(orchestrator: Orchestrator | null, reading: boolean): R
   if (id && graph && complete && (kept?.id !== id || kept.graph !== graph)) keep({ id, graph, threads });
   const shown = graph && complete ? { graph, threads } : graph && kept?.id === id ? kept : null;
   const problem = !readable ? "unreadable" : !file || graph && !shown ? "loading" : file.problem;
-  const planned = new Set<string>(named.values());
+  const planned = new Set(places.map(({ key }) => key));
   return { problem, ignored: plan?.ignored ?? 0, graph: shown?.graph ?? null, threads: shown?.threads ?? NO_THREADS,
     unplanned: orchestrator?.started.filter(key => {
       const shell = live.get(key);

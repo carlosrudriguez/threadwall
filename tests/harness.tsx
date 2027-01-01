@@ -114,9 +114,10 @@ if (scenario === "?map") {
     const lineage = { parentThreadId: subagent ? from : null, relationshipToParent: subagent ? "subagent" : null, rootThreadId: from ?? id };
     const source = { ...base.source, id, lineage, creationSource: subagent ?? (from ? "mcp" : "web") };
     const settled = state === "settled" ? { settledOverride: "settled", settledAt: base.updatedAt } : {};
+    const at = more.environmentId ?? "local";
     const shell = { ...base, id, title, projectId: project, pinnedAt: null, lineage, source, createdAt: new Date(epoch - (records.size + 1) * 60000).toISOString(), ...settled, ...more };
-    records.set(id, { thread: { ...makeThreadProjectionFixture().thread, id, title, lineage, settledOverride: shell.settledOverride, archivedAt: shell.archivedAt,
-      ...(from && !subagent && { launchedFrom: { threadId: from } }) }, runs: shell.latestRun ? [{ ordinal: 1, status: shell.latestRun.status }] : [] });
+    records.set(at + ":" + id, { thread: { ...makeThreadProjectionFixture().thread, id, title, lineage, settledOverride: shell.settledOverride, archivedAt: shell.archivedAt,
+      ...(from && !subagent && { launchedFrom: { threadId: from, environmentId: "local" } }) }, runs: shell.latestRun ? [{ ordinal: 1, status: shell.latestRun.status }] : [] });
     if (!gone) shells.push(shell);
   }
 }
@@ -177,9 +178,10 @@ Object.assign(environmentPresentations, {
   serverConfigsAtom: serverConfigs,
   providersByEnvironmentAtom: liveProviders,
 });
-const connectedIds = Atom.make(["local"]).pipe(Atom.keepAlive);
+const reachable = ["local", ...(shells.some(shell => shell.environmentId === "away") ? ["away"] : [])];
+const connectedIds = Atom.make(reachable).pipe(Atom.keepAlive);
 /** Whether this computer can be reached at all. */
-const setOnline = online => appAtomRegistry.set(connectedIds, online ? ["local"] : []);
+const setOnline = online => appAtomRegistry.set(connectedIds, online ? reachable : []);
 Object.assign(environmentSummaries, {
   identitiesAtom: Atom.make([{ environmentId: "local", label: "Studio Mac" }]),
   machineByIdAtom: Atom.make(new Map([["local", "laptop"]])),
@@ -263,24 +265,26 @@ if (agents) {
     connectionPhaseAtom: of("connected"), presentationsAtom: Atom.make(new Map([["local", presentation]])) });
 }
 // The files and threads the map asks a server for. `reads` and `asked` list every request. `window.failing` makes
-// the server fail to look a thread up, which says nothing about the thread.
+// the server fail to look a thread up, which says nothing about the thread. `sessionStorage.slow` names a computer that never answers.
 const plans = JSON.parse(sessionStorage.getItem("plans") ?? "{}");
 const [reads, asked] = [[], []];
 const answerTo = Atom.family(key => Atom.make(Effect.suspend(() => {
-  const { path, id } = JSON.parse(key);
+  const { path, id, at } = JSON.parse(key);
   if (path) {
     reads.push(path);
     return Effect.succeed({ contents: plans[path] ?? "", truncated: false, exists: path in plans });
   }
-  asked.push(id);
+  asked.push(at === "local" ? id : at + "/" + id);
+  if (sessionStorage.getItem("slow") === at) return Effect.never;
   const failed = cause => Effect.fail(new OrchestrationV2GetThreadProjectionError({ threadId: id, message: "Failed to load " + id, cause }));
   if (window.failing) return failed(new Error("The database is busy"));
-  return records.has(id) ? Effect.succeed(records.get(id)) : failed(Object.assign(new Error("No thread"), { name: "ProjectionStoreThreadNotFoundError" }));
+  const record = records.get(at + ":" + id);
+  return record ? Effect.succeed(record) : failed(Object.assign(new Error("No thread"), { name: "ProjectionStoreThreadNotFoundError" }));
 }).pipe(Effect.delay("5 millis"))));
 projectEnvironment.readFile = ({ input }) => answerTo(JSON.stringify({ path: input.cwd + "/" + input.relativePath }));
 // Loaded last, as the board counts any change to a draft from then on as an edit.
 void import("./threadwall/useRoutes").then(({ routeQueries }) => {
-  routeQueries.thread = ({ input }) => answerTo(JSON.stringify({ id: input.threadId }));
+  routeQueries.thread = ({ environmentId, input }) => answerTo(JSON.stringify({ id: input.threadId, at: environmentId }));
   return import("./bootstrap");
 });
 let installed = null;

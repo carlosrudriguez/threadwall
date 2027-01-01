@@ -391,6 +391,11 @@ export async function mapTest({ page, board, card, back, scenario, settled, capt
   await setup(crew.slice(0, 3), {}, {});
   await toMap.waitFor();
   assert.deepEqual(await asked(), [[], ["b", "a"]].map(list => list.toSorted()));
+  // Once seen to start others, it keeps its map, although T3 stops listing helpers that rest.
+  await page.evaluate(only => sessionStorage.setItem("fleet", JSON.stringify(only)), [boss]);
+  await page.reload();
+  await toMap.waitFor();
+  assert.equal(await page.locator(".kb-cue", { hasText: "Orchestrator" }).count(), 0);
   await setup([boss]);
   await toMap.waitFor();
   assert.deepEqual(await asked(), [[], []]);
@@ -414,14 +419,24 @@ export async function mapTest({ page, board, card, back, scenario, settled, capt
   assert.equal(await card("Draw the map tiles").isVisible(), false);
   for (const control of [".kb-search", ".kb-filters", ".kb-project"]) assert.equal(await page.locator(control).count(), 0);
   await says("3 settled · 1 working · 1 review · 3 to do · 1 not found");
-  await says("1 item can start now. Review Draw the map tiles first: it holds up 4.");
+  await says("1 step can start now. Review Draw the map tiles first: it holds up 4.");
   await says("Critical route · 5 left");
   const drawn = () => map.locator(".kb-map-stage .kb-map-card").evaluateAll(cards => cards.map(node => [
     node.querySelector(".kb-map-name").textContent, node.querySelector(".kb-map-state").textContent, node.dataset.critical]));
   assert.deepEqual(await drawn(), [["Draw the map tiles", "Review", "true"], ["Cache the map tiles", "Working · started early", "true"],
-    ["Offline maps", "Waiting for 1", "true"], ["Beta build", "Waiting for 2", "true"], ["Lost thread", "Thread not found", "true"]]);
+    ["Offline maps", "Waits for 1 · no thread", "true"], ["Beta build", "Waits for 2 · no thread", "true"], ["Lost thread", "Thread not found", "true"]]);
   await says("No connection recorded");
-  assert.match(await item("Write the notes").textContent(), /Ready to start/);
+  // A thread is a solid card with an icon. A step without one is hollow and says so.
+  await says("5 threads and 3 steps: 3 settled");
+  const kinds = await map.locator(".kb-map-card").evaluateAll(cards => cards.map(node => {
+    const [style, state] = [getComputedStyle(node), node.querySelector(".kb-map-state")];
+    return [node.querySelector(".kb-map-name").textContent, node.dataset.thread, !!node.querySelector("svg"), style.borderTopStyle,
+      style.backgroundColor === "rgba(0, 0, 0, 0)", state.scrollWidth <= state.clientWidth];
+  }));
+  const [solid, hollow] = [["true", true, "solid", false, true], ["false", false, "dashed", true, true]];
+  assert.deepEqual(kinds, [["Draw the map tiles", ...solid], ["Cache the map tiles", ...solid], ["Offline maps", ...hollow], ["Beta build", ...hollow],
+    ["Lost thread", ...hollow], ["Write the notes", ...hollow]]);
+  assert.match(await item("Write the notes").textContent(), /Ready · no thread$/);
   assert.deepEqual(await map.locator(".kb-map-head").allTextContents(), ["Now", "Next", "Step 3", "Step 4", "Step 5"]);
   await shot("map");
   await map.getByText("3 settled", { exact: true }).click();
@@ -435,12 +450,12 @@ export async function mapTest({ page, board, card, back, scenario, settled, capt
   await item("Draw the map tiles").click();
   await says("Draw the map tiles is not waiting for anything. 2 earlier items are settled. Holds up 4: Cache the map tiles, Offline maps, Beta build and Lost thread.");
   await page.keyboard.press("Escape");
-  await says("1 item can start now.");
+  await says("1 step can start now.");
   assert.equal(await item("Draw the map tiles").evaluate(node => node === document.activeElement), true);
   await item("Write the notes").click();
   assert.equal(await map.locator(".kb-map-stage .kb-map-card:not([data-lit])").count(), 5);
   await map.getByRole("button", { name: "Show all" }).press("Enter");
-  await says("1 item can start now.");
+  await says("1 step can start now.");
   assert.equal(await item("Write the notes").evaluate(node => node === document.activeElement), true);
 
   // By keyboard alone: arrows move between cards, Enter selects and then opens. Back returns to the same map.
@@ -491,6 +506,30 @@ export async function mapTest({ page, board, card, back, scenario, settled, capt
   await says("The plan cannot be read from this computer right now. This is the last one it gave.");
   await item("A late addition").waitFor();
   await page.evaluate(() => window.setOnline(true));
+  await page.evaluate(name => { delete window.plans[name]; }, path);
+  await touch();
+  await says("The plan file is gone. This is the last plan it held.");
+  await item("A late addition").waitFor();
+
+  // A thread may run on a linked computer, and one that does not answer holds up only its own threads.
+  const far = (id, title, state, more) => ({ id, title, state, from: "boss", environmentId: "away", ...more });
+  await setup([boss, far("site", "Translate the site", "running"), far("print", "Print the posters", "settled", { gone: true })],
+    { [BOSS]: planFile([{ id: "s", title: "Site", thread: "site", ...after() }, { id: "p", title: "Posters", thread: "print", ...after() }]) });
+  await show();
+  await says("2 threads: 1 settled · 1 working");
+  await item("Translate the site").waitFor();
+  await page.evaluate(() => sessionStorage.setItem("slow", "away"));
+  await setup([...crew, ...Array.from({ length: 9 }, (_, n) => far("far" + n, "Far " + n, "running"))], { [BOSS]: planFile(work) });
+  await show();
+  await says("3 settled · 1 working · 1 review · 3 to do · 1 not checked");
+  await page.evaluate(() => sessionStorage.removeItem("slow"));
+
+  // Two ways at each of four steps make sixteen equal routes, which nobody needs to count.
+  await setup([boss], { [BOSS]: planFile(Array.from({ length: 4 }, (_, n) => [{ id: "l" + n, title: "Left " + n, ...after(...n ? ["g" + (n - 1)] : []) },
+    { id: "r" + n, title: "Right " + n, ...after(...n ? ["g" + (n - 1)] : []) }, { id: "g" + n, title: "Gate " + n, ...after("l" + n, "r" + n) }]).flat()) });
+  await show();
+  await says(/one of several equally long/);
+  await says("12 steps: 12 to do");
 
   // Only T3 can say that a thread is gone. A lookup that fails says so, keeps an earlier answer, and is made again on reconnection.
   const idle = { id: "idle", title: "An idle helper", from: "boss", subagent: "mcp", gone: true };
@@ -607,7 +646,7 @@ export async function areasTest({ page, board, card, back, scenario, settled, ca
 
   // Sixty unfinished items are drawn together, and one more brings the areas. That never changes under the reader.
   await show(big(60));
-  await pressed("All threads");
+  await pressed("Whole plan");
   await map.locator(".kb-map-stage .kb-map-card").nth(20).waitFor();
   assert.equal(await areas.count(), 0);
   await show(big(61));
@@ -644,15 +683,15 @@ export async function areasTest({ page, board, card, back, scenario, settled, ca
 
   // A choice by hand stays with this orchestrator, without marking a thread that is not one.
   await show(big(61), {});
-  await mode("All threads").click();
-  await pressed("All threads");
+  await mode("Whole plan").click();
+  await pressed("Whole plan");
   assert.equal(await areas.count(), 0);
-  assert.deepEqual(await marks(), { "local:boss": { view: "all" } });
+  assert.deepEqual(await marks(), { "local:boss": { started: true, view: "all" } });
   await page.reload();
-  await pressed("All threads");
+  await pressed("Whole plan");
   await mode("By area").click();
   await areas.first().waitFor();
-  assert.deepEqual(await marks(), { "local:boss": { view: "areas" } });
+  assert.deepEqual(await marks(), { "local:boss": { started: true, view: "areas" } });
   await show(big(8), { "local:boss": { view: "areas" } });
   await areas.first().waitFor();
   assert.equal(await board.locator(".kb-cue", { hasText: "Orchestrator" }).count(), 0);
@@ -666,7 +705,7 @@ export async function areasTest({ page, board, card, back, scenario, settled, ca
   await shot("map-reminder");
   await mode("Turn on Orchestrator").click();
   await says("The Route plan goes with your next message.");
-  assert.deepEqual(await marks(), { "local:boss": { told: false } });
+  assert.deepEqual(await marks(), { "local:boss": { started: true, told: false } });
   assert.equal(await mode("Turn on Orchestrator").count(), 0);
   await mode("Open thread").click();
   await page.waitForURL(origin + "/local/boss*");
@@ -724,6 +763,12 @@ export async function mapThemeTest({ page, scenario, settled, capture }) {
     await settled();
     const name = `${look?.name ?? "Stock"} ${mode}`;
     if (capture) await page.screenshot({ path: join(capture, `map-${name.replaceAll(" ", "-").toLowerCase()}.png`) });
+    // Threads and steps without one differ in more than their border, and the words that say so are not cut off.
+    const kinds = await map.locator(".kb-map-card").evaluateAll(cards => cards.map(node => ({ own: node.dataset.thread === "true",
+      hollow: getComputedStyle(node).backgroundColor === "rgba(0, 0, 0, 0)", icon: !!node.querySelector("svg")?.getBoundingClientRect().width,
+      cut: node.lastElementChild.scrollWidth > node.lastElementChild.clientWidth && node.lastElementChild.textContent })));
+    assert.ok(kinds.some(kind => kind.own) && kinds.some(kind => !kind.own)
+      && kinds.every(({ own, hollow, icon, cut }) => own === icon && own !== hollow && !cut), name + ": " + JSON.stringify(kinds));
     faint.push(...await page.evaluate(label => {
       const canvas = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
       const light = layers => {
