@@ -4,7 +4,176 @@
  */
 import { join } from "node:path";
 import assert from "node:assert/strict";
-import { boardFills, nextThreadKey, origin, paletteKey, shortcut, sidebarKey, threadFills } from "./build-harness.mjs";
+import { readFileSync } from "node:fs";
+import { themeFile } from "../scripts/build-themes.mjs";
+import { boardFills, nextThreadKey, onwardKey, origin, paletteKey, shortcut, sidebarKey, threadFills } from "./build-harness.mjs";
+
+/** Both controls stay between T3's sidebar toggle and the title, inside the area Electron does not drag. */
+async function controlsClear(page, settled) {
+  await settled();
+  const at = await page.evaluate(() => {
+    const box = node => node.getBoundingClientRect();
+    const [back, next] = document.querySelectorAll(".kb-back button");
+    const header = [...document.querySelectorAll("[data-chat-header], [data-right-panel-tabbar]")]
+      .find(n => n.checkVisibility() && box(n).width > 0 && box(n).left < box(back).right);
+    const toggle = [...document.querySelectorAll('[data-sidebar="trigger"]')].find(n => n.checkVisibility());
+    return { toggle: box(toggle).right, start: box(back).left, middle: box(back).right, next: box(next).left,
+      end: box(next).right, still: [".kb-back", ".kb-back-guard"].map(name => box(document.querySelector(name))).map(n => [n.left, n.right]),
+      title: box(header).left + parseFloat(getComputedStyle(header).paddingLeft),
+      cut: [...document.querySelectorAll(".kb-back button > span")].some(n => n.scrollWidth > n.clientWidth + 1) };
+  });
+  assert.ok(at.end + 4 <= at.title, "The next thread control covers the conversation title: " + JSON.stringify(at));
+  assert.ok(at.start >= at.toggle, "Back to Threadwall covers the sidebar toggle");
+  assert.ok(at.middle < at.next && !at.cut, "The controls do not fit: " + JSON.stringify(at));
+  // Both boxes keep Electron from dragging the window, so they end where the controls do.
+  assert.ok(at.still.every(([left, right]) => Math.abs(left - at.start) <= 1 && Math.abs(right - at.end) <= 1),
+    "The window cannot be dragged beside the controls: " + JSON.stringify(at));
+}
+
+/** The notice of a filtered board sits between the title and T3's panel toggles, and leaves room for both. */
+async function filtersClear(page) {
+  const at = await page.evaluate(() => {
+    const box = selector => document.querySelector(selector).getBoundingClientRect();
+    const notice = box(".kb-narrowed");
+    // T3 keeps its maximise button in place, but out of reach, until the right panel opens.
+    const toggles = [...document.querySelectorAll("[data-workspace-titlebar-controls] button")]
+      .filter(n => !n.closest(".kb-root, [inert], [aria-hidden='true']") && n.checkVisibility({ opacityProperty: true })).map(n => n.getBoundingClientRect().left);
+    return { start: notice.left, end: notice.right, toggles: Math.min(...toggles), back: box(".kb-back button:last-of-type").right,
+      title: document.querySelector("[data-chat-header] h2")?.getBoundingClientRect().right };
+  });
+  assert.ok(at.end <= at.toggles && at.start >= at.back && !(at.title > at.start + 1), "The filter notice does not fit: " + JSON.stringify(at));
+}
+
+/** The next thread in Review from a conversation, by click and by keys, in the cycle that N uses on the board. */
+export async function onwardTest({ page, board, card, back, scenario, settled, capture }) {
+  const next = page.locator(".kb-onward");
+  const composer = page.getByTestId("composer-editor");
+  const at = path => page.waitForFunction(expected => location.pathname === expected, path);
+  const reads = (name, text) => page.waitForFunction(([label, shown]) => {
+    const node = document.querySelector(".kb-onward");
+    return node?.getAttribute("aria-label") === label && node.innerText.replace(/\s+/g, " ").trim() === shown;
+  }, [name, text]).catch(async () => assert.fail(`Expected ${name}, got ` + await next.getAttribute("aria-label")));
+  const stays = async path => {
+    await page.keyboard.press(onwardKey);
+    await page.waitForTimeout(150);
+    assert.equal(new URL(page.url()).pathname, path);
+  };
+  const patch = (id, data) => page.evaluate(([key, input]) => window.patchThread(key, input), [id, data]);
+
+  // From the composer, the keys type nothing and leave the message behind as a draft.
+  await scenario("draft");
+  // An earlier suite marked this one unread, which T3 remembers on the device across reloads.
+  await patch("t7", { lastVisitedAt: new Date().toISOString() });
+  await stays("/");
+  await card("First draft").locator(".kb-open").click();
+  await composer.click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" kept");
+  await reads("Next thread, 3 waiting", "Next · 3");
+  await next.hover();
+  await page.getByText(process.platform === "darwin" ? "3 waiting (⌥⌘J)" : "3 waiting (Ctrl+Alt+J)").waitFor();
+  await composer.click();
+  await page.keyboard.press(onwardKey);
+  await at("/local/t4");
+  await card("First draft kept").waitFor({ state: "attached" });
+  assert.equal(await page.locator('[data-kb-id="draft:example"] .kb-title').textContent(), "First draft kept");
+
+  // The open thread is neither counted nor offered, and the board carries on with the same cycle.
+  await reads("Next thread, 2 waiting", "Next · 2");
+  await next.click();
+  await at("/local/t5");
+  await back.click();
+  await boardFills(page);
+  await page.keyboard.press("n");
+  await at("/local/t6");
+  await page.keyboard.press(onwardKey);
+  await at("/local/t4");
+
+  // Whatever has focus or is open above the conversation keeps its keys.
+  for (const html of ['<button data-terminal-owner="drawer">Terminal</button>', '<input aria-label="Rename">',
+    '<div data-side-chat-pane><button>Side chat</button></div>', '<div role="dialog"><button>Dialog</button></div>']) {
+    await page.locator(".kb-thread").evaluate((node, text) => {
+      const probe = document.createElement("div");
+      probe.id = "onward-probe";
+      probe.innerHTML = text;
+      node.append(probe);
+      probe.querySelector("button,input").focus();
+    }, html);
+    await stays("/local/t4");
+    await page.evaluate(() => document.querySelector("#onward-probe").remove());
+  }
+  await page.keyboard.press(paletteKey);
+  await page.getByTestId("command-palette").waitFor();
+  await stays("/local/t4");
+  await page.keyboard.press("Escape");
+  await page.getByTestId("command-palette").waitFor({ state: "detached" });
+
+  // With nothing else waiting it stays in place, keeps focus and leads nowhere, until another agent asks.
+  await next.focus();
+  await patch("t5", { hasPendingUserInput: false });
+  await patch("t6", { lastVisitedAt: new Date().toISOString() });
+  await reads("No other thread waiting", "Next");
+  assert.equal(await next.getAttribute("aria-disabled"), "true");
+  assert.ok(await next.evaluate(node => node === document.activeElement));
+  await page.keyboard.press("Enter");
+  await stays("/local/t4");
+  await patch("t2", { hasPendingApprovals: true });
+  await reads("Next thread, 1 waiting", "Next · 1");
+
+  // The queue is the board's, so a quick filter narrows it, and the control says so.
+  await back.click();
+  await boardFills(page);
+  const questions = board.locator(".kb-filters button").filter({ hasText: "Questions" });
+  await questions.click();
+  await patch("t5", { hasPendingUserInput: true });
+  await card("Select the launch date").locator(".kb-open").click();
+  await reads("No other thread waiting on the filtered board", "Next");
+  // T3's header names every filter, search included, and clears them in place. Offline, only a draft draws that header.
+  await back.click();
+  await board.getByRole("textbox", { name: "Search threads" }).fill("launch");
+  await board.locator(".kb-start").click();
+  await composer.waitFor();
+  const notice = page.locator("[data-chat-header] .kb-narrowed");
+  await notice.waitFor();
+  assert.equal((await notice.innerText()).trim(), "Questions, “launch”");
+  await reads("Next thread, 1 waiting on the filtered board", "Next · 1");
+  const path = new URL(page.url()).pathname;
+  await page.getByRole("button", { name: "Clear Threadwall filters: Questions, “launch”" }).click();
+  await notice.waitFor({ state: "detached" });
+  assert.ok(await next.evaluate(node => node === document.activeElement));
+  await reads("Next thread, 3 waiting", "Next · 3");
+  assert.equal(new URL(page.url()).pathname, path);
+
+  // Only threads were opened. Turned off, Threadwall leaves neither the control nor its keys.
+  assert.deepEqual(await page.evaluate(() => window.commands), []);
+  await page.keyboard.press(shortcut);
+  await next.waitFor({ state: "detached" });
+  await stays(path);
+  await page.keyboard.press(shortcut);
+  await boardFills(page);
+
+  // A long queue and a long search fit beside the title at every width, also in uppercase monospace.
+  await scenario("large");
+  await page.evaluate(() => { for (let i = 0; i < 110; i++) window.patchThread("v" + i, { hasPendingApprovals: true }); });
+  await board.getByRole("textbox", { name: "Search threads" }).fill("the export now preserves the original time zone");
+  await board.locator(".kb-start").click();
+  await composer.waitFor();
+  await page.waitForFunction(() => document.querySelector(".kb-onward")?.innerText.includes("99+"));
+  const terminal = JSON.parse(readFileSync(themeFile("threadwall-terminal"), "utf8"));
+  for (const theme of [null, terminal]) {
+    assert.ok(await page.evaluate(file => window.applyTheme(file, "dark"), theme));
+    for (const width of [390, 520, 768, 1023, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 780 });
+      await settled();
+      if (capture) await page.screenshot({ path: join(capture, `onward-${theme ? "terminal" : "stock"}-${width}.png`) });
+      await controlsClear(page, settled);
+      await filtersClear(page);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+  }
+  await page.evaluate(() => window.applyTheme(null, "light"));
+  await page.setViewportSize({ width: 1440, height: 860 });
+}
 
 export async function panelTest({ page, board, card, lane, button, back, entry, scenario, settled, capture }) {
   const composer = page.getByTestId("composer-editor");
@@ -193,19 +362,7 @@ export async function panelTest({ page, board, card, lane, button, back, entry, 
   await focused("draft:example");
 
   // The way back never covers T3's title, sidebar toggle or right panel, at any size.
-  const clear = async () => {
-    await settled();
-    const [end, title] = await page.evaluate(() => {
-      const header = [...document.querySelectorAll("[data-chat-header], [data-right-panel-tabbar]")]
-        .find(n => n.checkVisibility() && n.getBoundingClientRect().width > 0 && n.getBoundingClientRect().left <
-          document.querySelector(".kb-back button").getBoundingClientRect().right);
-      return [document.querySelector(".kb-back button").getBoundingClientRect().right,
-        header.getBoundingClientRect().left + parseFloat(getComputedStyle(header).paddingLeft)];
-    });
-    assert.ok(end + 4 <= title, "Back to Threadwall covers the conversation title");
-    const toggle = await page.locator('[data-sidebar="trigger"]:visible').first().boundingBox();
-    assert.ok((await back.boundingBox()).x >= toggle.x + toggle.width, "Back to Threadwall covers the sidebar toggle");
-  };
+  const clear = () => controlsClear(page, settled);
   await page.keyboard.press("Enter");
   await composer.waitFor();
   assert.match(await composer.innerText(), /First draft with more detail/);

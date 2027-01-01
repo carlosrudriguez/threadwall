@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { themeFile, themeIds } from "../scripts/build-themes.mjs";
-import { boardFills, headerFitTest, openApp, origin, providerUsageTest, scrollbarTest, shortcut, sidebarKey, threadFills } from "./build-harness.mjs";
+import { boardFills, headerFitTest, onwardKey, openApp, origin, providerUsageTest, scrollbarTest, shortcut, sidebarKey, threadFills } from "./build-harness.mjs";
 
 const draftKey = "t3code:composer-drafts:v1";
 const storedDraft = {
@@ -34,7 +34,7 @@ export async function productionTest(root, dist) {
     const same = () => page.evaluate(() => window.boardNode === document.querySelector(".kb-root"));
     const toggle = page.getByRole("switch", { name: "Threadwall" });
     const setting = async value => {
-      await page.goto(origin + "/settings/general");
+      await page.goto(origin + "/settings/threadwall");
       await page.getByText(/Threadwall is unofficial/).waitFor();
       await toggle.click();
       await page.waitForFunction(expected =>
@@ -107,6 +107,11 @@ export async function productionTest(root, dist) {
     };
     for (const leave of [() => back.click(), () => page.keyboard.press("Escape"), () => entry.click()]) {
       await openDraft();
+      // Nothing waits in this profile, so the way to the next thread says so and its keys stay put.
+      assert.equal(await page.getByRole("button", { name: "No other thread waiting" }).getAttribute("aria-disabled"), "true");
+      await page.keyboard.press(onwardKey);
+      await page.waitForTimeout(150);
+      assert.equal(path(), "/draft/example");
       await leave();
       await boardFills(page);
       assert.equal(path(), "/");
@@ -222,6 +227,8 @@ const probe = {
     [data-sidebar-row]:hover { background: rgb(7 7 7); box-shadow: none; color: rgb(8 8 8); }
     [data-sidebar-row]:focus-visible { outline: 5px dotted rgb(9 9 9); }
     [data-thread-item] { scroll-margin: 6px; }
+    .kb-section { letter-spacing: 8px; }
+    .kb-card[data-snoozed="true"] .kb-face { background: rgb(14 14 14); }
     ::-webkit-scrollbar-thumb { background-color: rgb(10 10 10); }
     :is([data-slot="menu-popup"], [data-slot="tooltip-popup"]) { outline: 7px solid rgb(11 11 11); }`,
 };
@@ -231,6 +238,8 @@ export async function themeTest({ page, card, button, scenario }) {
   await providerUsageTest(page, scenario);
   await scenario("theme");
   await page.evaluate(() => window.patchThread("t5", { pendingUserInputAt: new Date(Date.now() - 20000).toISOString() }));
+  await page.evaluate(() => window.patchThread("t0", { snoozedAt: new Date().toISOString(), snoozedUntil: new Date(Date.now() + 7200000).toISOString() }));
+  const snoozed = '.kb-card[data-snoozed="true"] ';
   const looks = async expected => {
     for (const [selector, property, value, pseudo] of expected) {
       await page.waitForFunction(([target, name, wanted, part]) => {
@@ -256,6 +265,8 @@ export async function themeTest({ page, card, button, scenario }) {
       ['.kb-ring [data-allowance="warning"]', "stroke", rgb(12)], ['.kb-ring [data-allowance="critical"]', "stroke", rgb(13)],
       ['[data-lane="running"] h2 svg', "color", rgb(6)], [running + ' .kb-slot [class*="text-info"]', "color", rgb(6)],
       [running, "scrollMarginTop", "6px"],
+      ...["review", "todo"].map(name => [`[data-lane="${name}"] .kb-section`, "letterSpacing", "8px"]),
+      [snoozed + ".kb-face", "backgroundColor", rgb(14)], [snoozed + ".kb-title", "fontFamily", "Probe, monospace"],
       [".kb-title", "fontSize", "17px"], [".kb-detail", "fontSize", "11px"], [".kb-elapsed", "fontSize", "11px"], [".kb-title", "fontFamily", "Probe, monospace"],
     ]);
     await page.setViewportSize({ width: 1440, height: 580 });
@@ -367,7 +378,7 @@ export async function boardControlsTest({ page, board, card, lane, button, back,
   await button("Expand Settled").waitFor();
   await button("Expand To do").waitFor();
   assert.equal(await board.locator(".kb-list").count(), 2);
-  assert.deepEqual(await lane("review").locator(".kb-group").allInnerTexts(), ["Atlas Studio", "Field notes", "Orchard"]);
+  assert.deepEqual(await lane("review").locator(".kb-group").allInnerTexts(), ["Atlas Studio", "Field notes", "Orchard", "Field notes"]);
   await button("Expand To do").click();
   await button("Expand Settled").click();
   const at = Date.now();
@@ -395,11 +406,47 @@ export async function boardControlsTest({ page, board, card, lane, button, back,
   await lane("review").getByText("Ran 2m 5s").waitFor();
   await patch("t2", { latestRun: run });
   await lane("review").getByText("Ran 2m 5s").waitFor();
+  // A limited thread counts down to the reset T3 recorded for that stop, beside T3's own label.
+  const clock = active.locator(".kb-elapsed");
+  const limit = reset => patch("t2", { runtime: { status: "failed", activeRunId: null, providerInstanceId: "codex",
+    lastErrorClass: "usage_limit", usageLimitResetAt: reset === null ? null : new Date(reset).toISOString() } });
+  // Without a time of its own, or with one from before the stop, the ring's reset for this provider is no substitute.
+  for (const reset of [null, at - 1000]) {
+    await limit(at + 2520000);
+    await clock.getByText(/^Resets in/).waitFor();
+    await limit(reset);
+    await clock.getByText(/^Reset/).waitFor({ state: "detached" });
+    await active.locator(".kb-slot").getByText("Limited", { exact: true }).waitFor();
+  }
+  // A passed reset neither resumes the thread nor moves its card.
+  await limit(Date.now() + 2000);
+  await clock.getByText("Reset time passed", { exact: true }).waitFor();
+  await lane("review").getByText("Limited", { exact: true }).waitFor();
+  // T3 resumes it by itself only if its own plan for this stop says so, and waits for a longer snooze to end.
+  const planned = new Date(at + 2520000).toISOString();
+  await limit(at + 2520000);
+  for (const [plan, text] of [[{ autoResume: true }, /^Resumes in 4[01]m \d+s$/], [{ autoResume: false }, /^Resets in 4[01]m/],
+    [{ autoResume: true, runId: "earlier" }, /^Resets in 4[01]m/]]) {
+    await patch("t2", { limitRecovery: { runId: "r2", resetAt: planned, ...plan } });
+    await clock.getByText(text).waitFor();
+  }
+  await patch("t2", { limitRecovery: null });
+  const reset = clock.getByText(/^Resets in 4[01]m \d+s$/);
+  const left = await reset.innerText();
+  await page.waitForFunction(old => !document.querySelector('[data-kb-id="local:t2"] .kb-elapsed').innerText.includes(old), left);
+  assert.equal((await active.innerText()).match(/Limited/g).length, 1);
+  // Read as ordinary text. Neither a live region nor the card's own label may repeat each tick.
+  assert.equal(await reset.evaluate(node => !!node.closest("[aria-hidden='true'], [aria-live], [role='status'], [role='timer']")), false);
+  assert.doesNotMatch(await active.locator(".kb-open").getAttribute("aria-label"), /Reset/);
+  await compact();
+  assert.equal(await reset.isVisible(), true);
+  await compact();
   await quick("Failures").click();
   await active.waitFor();
   assert.equal(await board.locator(".kb-card").count(), 1);
   await patch("t2", { settledOverride: "settled", settledAt: new Date(at + 10000).toISOString() });
   await lane("done").getByText("Ran 2m 5s").waitFor();
+  assert.equal(await clock.getByText(/^Reset/).count(), 0);
   assert.equal(await page.evaluate(() => window.commands.length), 0);
   await quick("Unsent replies").click();
   await button("Organise Repair the export").click();

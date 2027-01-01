@@ -7,6 +7,7 @@ import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ContextMenuSource } from "@t3tools/contracts/ipc";
 import { useLocation, useMatches, useRouter, type AnyRouter } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
+import { ListFilter, X } from "lucide-react";
 import { createContext, useLayoutEffect, useMemo, useState } from "react";
 import { create } from "zustand";
 
@@ -24,6 +25,7 @@ import { readLocalStorageValue, useLocalStorage, writeLocalStorageValue } from "
 import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
 import { formatShortcutLabel } from "../keybindings";
 import { isEditableFocused } from "../lib/editableFocus";
+import { useOwnerWindow } from "../lib/ownerWindow";
 import { isPreviewFocused } from "../lib/previewFocus";
 import { isTerminalFocused } from "../lib/terminalFocus";
 import { isMacPlatform } from "../lib/utils";
@@ -33,7 +35,7 @@ import { registerCommands } from "../shortcuts/dispatcher";
 import { resolveThreadRouteTarget } from "../threadRoutes";
 import "./board.css";
 
-export const THREADWALL_ENABLED_KEY = "threadwall.enabled.v1";
+const THREADWALL_ENABLED_KEY = "threadwall.enabled.v1";
 export const DEFAULT_THREADWALL_ENABLED = true;
 
 /** Mod+Alt+K, which no default T3 keybinding uses. */
@@ -46,8 +48,12 @@ const THREADWALL_SHORTCUT = {
   modKey: true,
 };
 
+/** Mod+Alt+J, beside it on the keyboard and just as free in T3. Neither types a character. */
+const NEXT_THREAD_SHORTCUT = { ...THREADWALL_SHORTCUT, key: "j" };
+
 /** "Threadwall (⌥⌘K)", with the platform's own modifiers. */
 export const threadwallHint = (label: string) => `${label} (${formatShortcutLabel(THREADWALL_SHORTCUT)})`;
+export const nextThreadHint = (label: string) => `${label} (${formatShortcutLabel(NEXT_THREAD_SHORTCUT)})`;
 
 /** Stacked cards distinguish the board from the nearby chart icon at sidebar size. */
 export function ThreadwallIcon({ className }: { className?: string }) {
@@ -132,6 +138,42 @@ export const readThreadwallSidebar = () => sidebarHandlers;
 export const useMarkedUnread = create<ReadonlySet<string>>()(() => new Set<string>());
 export const noteMarkedUnread = (thread: ScopedThreadRef) =>
   useMarkedUnread.setState(marked => new Set(marked).add(scopedThreadKey(thread)), true);
+
+type NextThread = {
+  /** Threads that wait in Review, without the open one. */
+  waiting: number;
+  /** What narrows the board, and with it the count, by name. Empty when it shows every thread. */
+  narrowed: string;
+  /** Opens the next one in the board's own cycle. */
+  open: () => void;
+  /** Clears the board's search, project and quick filter. */
+  clear: () => void;
+};
+
+/** The queue the hidden board lends to the conversation in front of it. Null while none is open. */
+export const useNextThread = create<NextThread | null>()(() => null);
+
+/** At the end of the conversation's header, as a filter left on behind it also narrows Next. */
+export function ThreadwallFilters() {
+  const next = useNextThread();
+  // T3's pop-out windows draw this header too, without the count it explains.
+  const here = useOwnerWindow() === window;
+  if (!here || !next?.narrowed) return null;
+  const clear = () => {
+    next.clear();
+    // This button goes with the filters, so focus moves to the count they changed.
+    document.querySelector<HTMLElement>(".kb-onward")?.focus();
+  };
+  return (
+    <SharedTooltipTrigger label={`Threadwall shows only ${next.narrowed}, and Next counts only those. Select to clear.`}
+      side="bottom" render={
+        <Button className="kb-narrowed" variant="outline" size="sm"
+          aria-label={`Clear Threadwall filters: ${next.narrowed}`} onClick={clear} />
+      }>
+      <ListFilter aria-hidden /><span>{next.narrowed}</span><X aria-hidden />
+    </SharedTooltipTrigger>
+  );
+}
 
 type ThreadwallView = {
   /** What fills the window. "page" is any other T3 page, and "off" is stock T3. */
@@ -228,11 +270,11 @@ export function ThreadwallCollapsedItem({ shown }: Pick<ThreadwallView, "shown">
   );
 }
 
-function isThreadwallShortcut(event: KeyboardEvent) {
+function isModAlt(event: KeyboardEvent, code: "KeyK" | "KeyJ") {
   const isMac = isMacPlatform(navigator.platform);
   return (
     // Option changes `key` on macOS, so match the physical key.
-    event.code === "KeyK" &&
+    event.code === code &&
     event.altKey &&
     !event.shiftKey &&
     event.metaKey === isMac &&
@@ -248,15 +290,19 @@ function isInsideDialog(target: EventTarget | null) {
   );
 }
 
+/** A menu, dialog or picker is open and keeps its keys. */
+const isLayerOpen = () =>
+  isCommandPaletteOpen() || isModelPickerOpen() || document.querySelector(ESCAPE_LAYER_SELECTOR) !== null;
+
 /** Turns Threadwall on or off from anywhere in the app, yielding to any T3 or custom binding that ran first. */
 function registerShortcut(router: AnyRouter): () => void {
   return registerCommands(
     {},
     {
       observe: (event, consumed) => {
-        if (consumed || event.repeat || event.isComposing || !isThreadwallShortcut(event)) return;
+        if (consumed || event.repeat || event.isComposing || !isModAlt(event, "KeyK")) return;
         if (isTerminalFocused() || isPreviewFocused() || isInsideDialog(event.target)) return;
-        if (isCommandPaletteOpen() || isModelPickerOpen() || document.querySelector(ESCAPE_LAYER_SELECTOR)) return;
+        if (isLayerOpen()) return;
         // Settings has its own switch, and first-run setup has no board to show yet.
         const { pathname } = router.state.location;
         if (isAppModalPage(pathname) || /^\/welcome\/?$/.test(pathname)) return;
@@ -272,8 +318,8 @@ function isPlainEscape(event: KeyboardEvent) {
     !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
 }
 
-/** Whether Escape belongs to what has focus: a terminal, a tool panel, a side chat or a text field. */
-function focusOwnsEscape(target: EventTarget | null) {
+/** Whether keys that leave the conversation must rest: in a terminal, a tool panel, a side chat or a text field. */
+function focusHoldsThread(target: EventTarget | null) {
   if (isTerminalFocused() || isPreviewFocused() || isInsideDialog(target)) return true;
   if (!(target instanceof Element)) return false;
   if (target.closest("[data-side-chat-pane]")) return true;
@@ -290,8 +336,7 @@ function registerEscape(router: AnyRouter): () => void {
     {
       capture: true,
       onKeyDown: (event) => {
-        candidate = isPlainEscape(event) && !document.querySelector(ESCAPE_LAYER_SELECTOR) &&
-          !isCommandPaletteOpen() && !isModelPickerOpen() && !focusOwnsEscape(event.target)
+        candidate = isPlainEscape(event) && !isLayerOpen() && !focusHoldsThread(event.target)
           ? event : null;
         return false;
       },
@@ -314,7 +359,23 @@ function registerEscape(router: AnyRouter): () => void {
   return () => { stopCapture(); stopObserve(); };
 }
 
+/** Goes from the open conversation to the next thread in Review. The message stays behind as a draft. */
+function registerNextThread(router: AnyRouter): () => void {
+  return registerCommands(
+    {},
+    {
+      observe: (event, consumed) => {
+        const next = useNextThread.getState();
+        if (!next || consumed || event.repeat || event.isComposing || !isModAlt(event, "KeyJ")) return;
+        if (focusHoldsThread(event.target) || isLayerOpen() || isAppModalPage(router.state.location.pathname)) return;
+        event.preventDefault();
+        next.open();
+      },
+    },
+  );
+}
+
 export function registerThreadwallCommands(router: AnyRouter): () => void {
-  const disposers = [registerShortcut(router), registerEscape(router)];
+  const disposers = [registerShortcut(router), registerEscape(router), registerNextThread(router)];
   return () => { for (const dispose of disposers) dispose(); };
 }

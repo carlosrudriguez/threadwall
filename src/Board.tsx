@@ -2,9 +2,9 @@
  * The board itself, fed by the native shell's live threads and unsent drafts.
  * Stays mounted but hidden behind conversations and pages, so search, filters, order and scrolling survive.
  */
-import { ChevronsLeft, ChevronsRight, CircleDashed, CircleCheck, CircleDot, CircleFadingArrowUp, LogOut, X } from "lucide-react";
+import { AlarmClock, ChevronsLeft, ChevronsRight, CircleDashed, CircleCheck, CircleDot, CircleFadingArrowUp, LogOut, X } from "lucide-react";
 import {
-  Fragment, startTransition, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type UIEvent,
+  startTransition, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type UIEvent,
 } from "react";
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
@@ -22,18 +22,18 @@ import { useEnvironments } from "../state/environments";
 import { useEnvironmentScope } from "../state/session";
 import { isElectron } from "../env";
 import {
-  accept, ahead, arrange, column, decode, enqueue, follow, followUnread, land, lanes, markerAfter, matches,
-  moveFor, moveLabel, sameGroup, titles, type Card, type Filter, type Lane, type Step, type View,
+  accept, ahead, arrange, column, enqueue, filters, follow, followUnread, groupOf, land, lanes, loadView, markerAfter, matches,
+  moveFor, moveLabel, sameGroup, section, sleepers, titles, VIEW_KEY, type Card, type Filter, type Lane, type Step, type View,
 } from "./model";
 import { ThreadwallIcon, threadwallHint, readThreadwallSidebar, setThreadwall, useMarkedUnread } from "./Integration";
 import { NewThread, PlanThread, Toolbar } from "./Toolbar";
 import { ProviderUsage } from "./ProviderUsage";
+import { ReviewHeading, SnoozedSection, snoozedLayout } from "./Sections";
 import { dragType, focusCard, ThreadCard, useCardFocus, useReturnFocus } from "./ThreadCard";
 import { subscribeLocalStorageKey } from "../hooks/useLocalStorage";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { type BoardCard, useThreadwall, usePermitted } from "./useThreadwall";
 
-const KEY = "threadwall.view.v1";
 const glyph = { todo: CircleDashed, running: CircleFadingArrowUp, review: CircleDot, done: CircleCheck };
 const empty = {
   todo: "No threads planned",
@@ -50,22 +50,16 @@ function showScrollbar({ currentTarget }: UIEvent) {
   scrollTimers.set(currentTarget, window.setTimeout(() => currentTarget.classList.remove("kb-scrolling"), 500));
 }
 type Drop = { lane: Lane; before: string | undefined };
-function loadView() {
-  try { return decode(localStorage.getItem(KEY)); } catch { return decode(null); }
-}
 
 function targetAt(event: DragEvent<HTMLElement>, lane: Lane, dragged: Card, list: Card[], limit: number, view: View): Drop {
-  const items = event.currentTarget.querySelectorAll<HTMLElement>("[data-kb-id]");
-  for (const el of items) {
-    const key = el.dataset.kbId;
-    if (!key || key === dragged.id || (view.byProject && el.dataset.project !== dragged.projectId)) continue;
-    const urgent = el.dataset.priority === "urgent";
-    if (urgent && !dragged.urgent) continue;
-    if (!urgent && dragged.urgent) return { lane, before: key };
+  const peers = new Set(list.filter(c => c.id !== dragged.id && sameGroup(c, dragged, lane, view)).map(c => c.id));
+  for (const el of event.currentTarget.querySelectorAll<HTMLElement>("[data-kb-id]")) {
+    const key = el.dataset.kbId!;
+    if (!peers.has(key)) continue;
     const rect = el.getBoundingClientRect();
     if (event.clientY < rect.top + rect.height / 2) return { lane, before: key };
   }
-  return { lane, before: list.slice(limit).find(c => sameGroup(c, dragged, view))?.id };
+  return { lane, before: list.slice(limit).find(c => peers.has(c.id))?.id };
 }
 
 /** One inline rename at a time. T3's sidebar does the saving, as its own field is out of sight. */
@@ -120,15 +114,15 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
   // The same without waiting for a render, so a move made just as an answer arrives cannot join one that is over.
   const queue = useRef(steps);
   const held = naming.rename?.cards ?? latest;
-  const cards = useMemo(() => held.map(card => ahead(card, steps)), [held, steps]);
+  const cards = useMemo(() => held.filter(card => !card.snoozedUntil).map(card => ahead(card, steps)), [held, steps]);
   const { environments, isReady } = useEnvironments();
-  const loading = !useAllEnvironmentShellsBootstrapped() && !cards.length;
-  useEffect(() => subscribeLocalStorageKey(KEY, () => setPrefs(loadView())), []);
+  const loading = !useAllEnvironmentShellsBootstrapped() && !held.length;
   const [drag, setDrag] = useState<string | null>(null);
   const [drop, setDrop] = useState<Drop | null>(null);
   const [message, announce] = useState("");
   const [saveFailed, setSaveFailed] = useState(false);
-  const [limits, setLimits] = useState<Partial<Record<Lane, number>>>({});
+  const [limits, setLimits] = useState<Partial<Record<Lane | "snoozed", number>>>({});
+  const limitOf = (list: Lane | "snoozed") => limits[list] ?? pageSize;
   const kept = useMemo(() => ({ ...prefs, project }), [prefs, project]);
   const view = useMemo(() => steps.reduce((next, step) => follow(cards, next, step, query), kept),
     [cards, steps, kept, query]);
@@ -138,12 +132,23 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
   const groups = { todo: subset("todo"), running: subset("running"), review: subset("review"), done: subset("done") };
   const visible = view.focus ? (["running", "review"] as const) : lanes;
   const folded = (lane: Lane) => lane === "todo" ? view.foldTodo : lane === "done" && view.foldDone;
-  const shownCards = visible.map(lane => folded(lane) ? [] : groups[lane].slice(0, limits[lane] ?? pageSize));
+  // Quick filters are about what is awake. A search also finds the rest.
+  const asleep = filter || view.focus ? [] : sleepers(held, view, query);
+  const searching = !!filter || !!query.trim();
+  const foldSeen = view.foldSeen && !searching;
+  const foldSnoozed = view.foldSnoozed && !searching;
+  const tucked = (card: Card, lane: Lane) => foldSeen && section(card, lane, view) === "seen";
+  const listed = { ...groups, review: groups.review.filter(card => !tucked(card, "review")) };
+  const shownCards = visible.map(lane => folded(lane) ? [] : listed[lane].slice(0, limitOf(lane)));
+  const sleepersShown = !folded("todo") && !foldSnoozed ? asleep.slice(0, limitOf("snoozed")) : [];
   // The card can go while its menu is open, and then no field would ever end its rename.
-  if (naming.rename && !shownCards.flat().some(card => card.id === naming.rename?.id)) naming.drop();
+  if (naming.rename && ![...shownCards.flat(), ...sleepersShown].some(card => card.id === naming.rename?.id)) naming.drop();
   const dragged = usePermitted(drag ? cards.find(c => c.id === drag) : undefined);
-  const filtered = !!filter || !!query.trim() || !!view.project;
-  const noResults = !history.searching && filtered && visible.every(lane => !groups[lane].length);
+  const narrowed = [filter && filters[filter], projects.find(p => p.id === view.project)?.name, query.trim() && `“${query.trim()}”`]
+    .filter(Boolean).join(", ");
+  const filtered = !!narrowed;
+  const clearFilters = () => { search(""); choose(null); change({ project: "" }); };
+  const noResults = !history.searching && filtered && !asleep.length && visible.every(lane => !groups[lane].length);
 
   // A narrow window shows the sidebar as a sheet above the page, which must not cover the board.
   useLayoutEffect(() => { if (shown) setOpenMobile(false); }, [shown]);
@@ -168,10 +173,18 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
     const next = { ...base, ...update };
     setPrefs(next);
     try {
-      localStorage.setItem(KEY, JSON.stringify(next));
+      localStorage.setItem(VIEW_KEY, JSON.stringify(next));
       setSaveFailed(false);
     } catch { setSaveFailed(true); }
   }
+
+  // Settings writes its switches beside the view. What the device refused earlier lives only here, and joins them.
+  const reread = useStableCallback(() => {
+    const stored = loadView();
+    if (saveFailed) change({ sections: stored.sections, snoozed: stored.snoozed, usage: stored.usage });
+    else setPrefs(stored);
+  });
+  useEffect(() => subscribeLocalStorageKey(VIEW_KEY, reread), []);
 
   // A draft has no server-side edit clock. Retire expired overrides on return
   // to the board so a restart cannot revive a placement from before an edit.
@@ -242,11 +255,12 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
     if (kind !== "board" && !(thread && sidebar?.permits(thread))) return;
     const position = arrange(landed, next, query)[target].filter(c => !filter || matches(c, filter))
       .findIndex(c => c.id === card.id);
-    if (position >= (limits[target] ?? pageSize)) setLimits({ ...limits, [target]: position + 1 });
+    if (position >= limitOf(target)) setLimits({ ...limits, [target]: position + 1 });
     // A card that leaves the columns in view hands focus to its neighbour.
-    const at = groups[from].findIndex(c => c.id === card.id);
-    const neighbour = groups[from][at + 1] ?? groups[from][at - 1];
-    pendingFocus.current = folded(target) || (target === "done" && view.focus) ? neighbour?.id ?? "" : card.id;
+    const at = listed[from].findIndex(c => c.id === card.id);
+    const neighbour = listed[from][at + 1] ?? listed[from][at - 1];
+    const hidden = folded(target) || (target === "done" && view.focus) || tucked(land(card, kind), target);
+    pendingFocus.current = hidden ? neighbour?.id ?? "" : card.id;
     const queued = enqueue(queue.current, card, step);
     if (!queued) return commit(step);
     queue.current = queued;
@@ -259,9 +273,17 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
   const placeCard = useStableCallback((id: string, target: Lane, edge?: "top" | "bottom") => {
     const card = cards.find(c => c.id === id);
     if (!card) return;
-    const top = edge === "top" ? groups[target].find(c => sameGroup(c, card, view))?.id : undefined;
+    const top = edge === "top" ? groups[target].find(c => sameGroup(c, card, target, view))?.id : undefined;
     place(card, target, edge && { before: top });
   });
+
+  const rowProps = { leave, startRename: naming.start, typeName: naming.type, endRename: naming.end, open: openCard, place: placeCard,
+    drag: startDrag };
+  const renaming = (card: Card) => naming.rename?.id === card.id ? naming.rename.title : null;
+  const more = (list: Lane | "snoozed", rest: number) => rest > 0 && <Button variant="ghost-muted" size="sm"
+    onClick={() => setLimits({ ...limits, [list]: limitOf(list) + pageSize })}>
+    Show {Math.min(pageSize, rest)} more
+  </Button>;
 
   return (
     <SidebarInset {...workspaceAreaProps("threadwall", 1, "Threadwall")} {...focus.props} hidden={!shown} inert={!shown || inert}
@@ -279,17 +301,17 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
         {/* T3 offers Undo in its sidebar, which the board hides. */}
         <SidebarMenu className="kb-undo"><SidebarThreadUndoNotice /></SidebarMenu>
         <div className="ml-auto flex min-w-0 items-center gap-2 [-webkit-app-region:no-drag]" data-workspace-titlebar-controls>
-          {shown && !inert && <ProviderUsage cards={cards} view={view} />}
+          {shown && !inert && view.usage && <ProviderUsage cards={cards} view={view} />}
           <NewThread create={create} current={view.project} projects={projects} />
           <SharedTooltipTrigger label={threadwallHint("Return to T3 Code")} side="bottom" render={
             <Button variant="outline" size="sm" onClick={() => setThreadwall(router, false)} />
           }><LogOut aria-hidden /><span className="kb-exit-label">Exit Threadwall</span></SharedTooltipTrigger>
         </div>
       </WorkspacePageHeader>
-      <Toolbar {...{ projects, view, change, query, search, filter, choose }} active={shown && !inert && !drag && !naming.rename}
+      <Toolbar {...{ projects, view, change, query, search, filter, choose, openId, narrowed }} clear={clearFilters} active={shown && !inert && !drag && !naming.rename}
         cards={visible.flatMap(lane => all[lane])} review={groups.review} open={id => {
           const position = groups.review.findIndex(card => card.id === id);
-          if (position >= (limits.review ?? pageSize)) setLimits({ ...limits, review: position + 1 });
+          if (position >= limitOf("review")) setLimits({ ...limits, review: position + 1 });
           openCard(id);
         }} />
       {!projects.length && !cards.length && isReady && !loading && <div className="kb-notice">
@@ -308,7 +330,7 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
           Working and review only <X />
         </Button>}
         {noResults && <><span>No matching threads</span>
-          <Button variant="outline" size="compact" onClick={() => { search(""); choose(null); change({ project: "" }); }}>
+          <Button variant="outline" size="compact" onClick={clearFilters}>
             Clear filters
           </Button></>}
       </div>}
@@ -316,10 +338,11 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
         data-fold-todo={view.foldTodo} data-fold-done={view.foldDone}>
         {visible.map((lane, index) => {
           const Icon = glyph[lane];
-          const list = groups[lane];
+          const list = listed[lane];
+          const drawn = shownCards[index]!;
           const collapsed = folded(lane);
           const Collapse = (lane === "todo") !== collapsed ? ChevronsLeft : ChevronsRight;
-          const groupKey = (c: Card) => (view.byProject ? c.projectId : "") + (c.urgent ? "!" : ".");
+          const groupKey = (c: Card) => groupOf(c, lane, view);
           const peersByGroup = new Map<string, Card[]>();
           for (const card of list) {
             const key = groupKey(card);
@@ -327,15 +350,21 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
             if (peers) peers.push(card);
             else peersByGroup.set(key, [card]);
           }
-          const limit = limits[lane] ?? pageSize;
+          const limit = limitOf(lane);
           const plan = lane === "todo" && !loading &&
             <PlanThread {...{ projects, create, cards }} current={view.project} />;
           const kind = dragged && moveFor(dragged, column(dragged, view), lane);
           const landed = dragged && kind && land(dragged, kind);
           const active = drop?.lane === lane && !!landed;
-          // Settled sorts itself outside manual order, so there a drop has no position to show.
-          const slotted = !collapsed && active && (kind !== "settle" || view.sort === "manual");
-          const groupEnd = landed && slotted ? markerAfter(shownCards[index]!, landed, view, drop?.before) : undefined;
+          const tucks = !!landed && tucked(landed, lane);
+          // Settled sorts itself outside manual order, so there a drop has no position to show. Nor has a folded section.
+          const slotted = !collapsed && !tucks && active && (kind !== "settle" || view.sort === "manual");
+          const groupEnd = landed && slotted ? markerAfter(drawn, landed, lane, view, drop?.before) : undefined;
+          const partOf = (c: Card | undefined) => c ? section(c, lane, view) : null;
+          // Keyed apart from the cards, so a fold or a new first card keeps the button that has focus.
+          const heading = (part: ReturnType<typeof partOf>) => part && <ReviewHeading key={"section:" + part} part={part} landing={active && tucks && part === "seen"}
+            count={groups[lane].filter(c => partOf(c) === part).length} folded={part === "seen" && foldSeen}
+            fold={searching ? undefined : () => change({ foldSeen: !foldSeen })} />;
           return (
             <SettingsGroup key={lane} divided={false} role="region" className="kb-lane" data-lane={lane} aria-label={titles[lane]}
               data-folded={collapsed} data-target={active} data-blocked={!!dragged && !landed}
@@ -352,7 +381,7 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
               onDrop={event => {
                 if (!landed || !event.dataTransfer.types.includes(dragType)) return;
                 event.preventDefault();
-                place(dragged!, lane, collapsed ? undefined : { before: targetAt(event, lane, landed, list, limit, view).before });
+                place(dragged!, lane, collapsed || tucks ? undefined : { before: targetAt(event, lane, landed, list, limit, view).before });
                 startDrag(null);
               }}>
               {/* Themes find T3's section headings by this attribute, and rows with their status colours by the other. */}
@@ -360,7 +389,10 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
                 <div><h2>
                   <span className="contents" data-sidebar-row=""><Icon size={16} aria-hidden /></span>
                   <span>{active && kind && kind !== "board" ? moveLabel(kind, lane, lane) : titles[lane]}</span>
-                  <span className="kb-count">{list.length}</span>
+                  <span className="kb-count">{groups[lane].length}</span>
+                  {lane === "todo" && collapsed && asleep.length > 0 && <span className="kb-count kb-asleep" aria-label={asleep.length + " snoozed"}>
+                    <AlarmClock size={12} aria-hidden />{asleep.length}
+                  </span>}
                   {(lane === "todo" || lane === "done") && <Button size="icon-xs" variant="ghost-muted"
                     className="kb-fold" aria-label={(collapsed ? "Expand " : "Collapse ") + titles[lane]}
                     aria-expanded={!collapsed} onClick={() => change(lane === "todo"
@@ -370,32 +402,36 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
                 </h2></div>
               </div>
               {!collapsed && <div className="kb-list" onScroll={showScrollbar} role="list" aria-label={titles[lane] + " threads"}>
-                {list.length ? plan : <div className="kb-empty">
+                {list.length || (lane === "todo" && filtered && asleep.length) ? plan : <div className="kb-empty">
                   <span>{active ? "Drop here" : loading ? "Loading threads…" : filtered ? "No matches" : empty[lane]}</span>
                   {plan}
                 </div>}
-                {shownCards[index]!.map((card, at) => {
+                {[...drawn.flatMap((card, at) => {
                   const peers = peersByGroup.get(groupKey(card))!;
-                  return <Fragment key={card.id}>
-                    {view.byProject && card.projectId !== list[at - 1]?.projectId &&
-                      <h3 className="kb-group" role="presentation" dir="auto">{card.project}</h3>}
-                    <ThreadCard {...{ card, lane, layout, leave }} dragging={card.id === drag}
-                    before={slotted && drop?.before === card.id} grouped={peers.length !== list.length}
-                    first={card === peers[0]} last={card === peers.at(-1)}
-                    renaming={naming.rename?.id === card.id ? naming.rename.title : null}
-                    startRename={naming.start} typeName={naming.type} endRename={naming.end}
-                    open={openCard} place={placeCard} drag={startDrag} />
-                    {groupEnd === card.id && <div className="kb-marker" />}
-                  </Fragment>;
-                })}
+                  const starts = partOf(card) !== partOf(drawn[at - 1]);
+                  return [
+                    starts && heading(partOf(card)),
+                    view.byProject && (starts || card.projectId !== drawn[at - 1]?.projectId) &&
+                      <h3 key={"group:" + card.id} className="kb-group" role="presentation" dir="auto">{card.project}</h3>,
+                    <ThreadCard key={card.id} {...{ card, lane, layout }} {...rowProps} dragging={card.id === drag}
+                      before={slotted && drop?.before === card.id} grouped={peers.length !== list.length}
+                      first={card === peers[0]} last={card === peers.at(-1)} renaming={renaming(card)} />,
+                    groupEnd === card.id && <div key="marker" className="kb-marker" />,
+                  ];
+                }),
+                // All its cards are folded away, so none of them brought the heading.
+                groups[lane].length > list.length && heading("seen")]}
                 {lane === "done" && list.length <= limit && !query.trim() && history.remaining > 0 &&
                   <Button variant="ghost-muted" size="sm" disabled={history.loading} onClick={history.more}>
                     {history.loading ? "Loading…" : history.failed ? "Retry loading" : "Load older threads"}
                   </Button>}
-                {list.length > limit && <Button variant="ghost-muted" size="sm"
-                  onClick={() => setLimits({ ...limits, [lane]: limit + pageSize })}>
-                  Show {Math.min(pageSize, list.length - limit)} more
-                </Button>}
+                {more(lane, list.length - drawn.length)}
+                {lane === "todo" && <SnoozedSection cards={asleep} folded={foldSnoozed}
+                  fold={searching ? undefined : () => change({ foldSnoozed: !foldSnoozed })}>
+                  {sleepersShown.map(card => <ThreadCard key={card.id} {...{ card, lane }} {...rowProps} layout={snoozedLayout}
+                    dragging={false} before={false} grouped={false} first last renaming={renaming(card)} />)}
+                  {more("snoozed", asleep.length - sleepersShown.length)}
+                </SnoozedSection>}
               </div>}
             </SettingsGroup>
           );

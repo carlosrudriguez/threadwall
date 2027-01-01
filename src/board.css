@@ -28,7 +28,8 @@
 }
 .kb-thread {
   --kb-lead: var(--workspace-gutter-start);
-  --kb-back: 12rem;
+  /* Room for both controls with a monospaced theme's uppercase labels and a count of 99+. */
+  --kb-back: 18.5rem;
   position: relative;
   display: flex;
   flex: 1 1 0;
@@ -40,9 +41,16 @@
 [data-sidebar-drag-state="collapsed"] .kb-thread {
   --kb-lead: var(--workspace-titlebar-content-left);
 }
+@media (width < 64rem) {
+  .kb-thread { --kb-back: 13.75rem; }
+  .kb-back-to, .kb-onward-word { display: none; }
+}
+/* No wider than the way back alone once was, so a small window keeps its title. */
+@media (width < 30rem) {
+  .kb-thread { --kb-back: 7.5rem; }
+  .kb-back > :first-child > span { display: none; }
+}
 @media (width < 48rem) {
-  .kb-thread { --kb-back: 8.75rem; }
-  .kb-back-to { display: none; }
   [data-sidebar-state="expanded"] .kb-thread { --kb-lead: var(--workspace-titlebar-content-left); }
 }
 .kb-back, .kb-back-guard {
@@ -53,8 +61,38 @@
   height: var(--workspace-topbar-height);
   -webkit-app-region: no-drag;
 }
-.kb-back { z-index: 1; display: flex; align-items: center; }
-.kb-back-guard { pointer-events: none; }
+/* No wider than the controls themselves, as the rest of the reserved room must still drag the window. */
+.kb-back {
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing, 0.25rem));
+  width: max-content;
+  max-width: var(--kb-back);
+  anchor-name: --kb-controls;
+}
+/* A theme with wider type shortens the way back before anything reaches the title. */
+.kb-back > :first-child { flex-shrink: 1; min-width: 0; }
+.kb-back > :first-child > span { overflow: hidden; text-overflow: ellipsis; }
+.kb-onward { gap: var(--spacing, 0.25rem); font-variant-numeric: tabular-nums; }
+/* The arrow stands in for the word where there is no room for it. */
+@media (width >= 64rem) {
+  .kb-onward > svg { display: none; }
+}
+.kb-back-guard { pointer-events: none; position-anchor: --kb-controls; width: anchor-size(width); }
+/* Sits before T3's panel toggles and gives way to the title. Its icons say enough where there is no room for the words. */
+/* T3 keeps slightly less room than its three toggles take in a narrow window, hence the margin. */
+.kb-narrowed { flex: 0 1 auto; min-width: max-content; max-width: 14rem; margin-inline-end: calc(3 * var(--spacing, 0.25rem)); }
+.kb-narrowed > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (width >= 64rem) {
+  .kb-narrowed { min-width: 6rem; }
+}
+@media (width < 64rem) {
+  .kb-narrowed > span { display: none; }
+}
+@media (width < 30rem) {
+  .kb-narrowed > :last-child { display: none; }
+}
 .kb-thread [data-chat-header],
 .kb-thread [data-chat-column-maximized-away="true"] ~ * [data-right-panel-tabbar] {
   padding-inline-start: calc(var(--kb-lead) + var(--kb-back));
@@ -158,6 +196,13 @@
     font-weight: var(--kb-weight);
     font-size: var(--kb-caption);
   }
+  /* T3's own section heading. Its cards sit close below it. */
+  .kb-section { flex: none; }
+  .kb-section + * { margin-block-start: calc(-1 * var(--kb-unit)); }
+  .kb-section .kb-count { margin-inline-start: var(--kb-unit); font-weight: inherit; }
+  .kb-hidden { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  /* A project inside a section steps back behind the section's name. */
+  .kb-list:has(.kb-section) .kb-group { color: var(--kb-subtle); font-weight: 500; }
   .kb-elapsed {
     display: flex;
     gap: var(--kb-small);
@@ -201,6 +246,7 @@
     gap: var(--kb-gap);
   }
   .kb-lane[data-folded="true"] h2 > span:nth-child(2) { writing-mode: vertical-rl; }
+  .kb-asleep { display: flex; flex-direction: column; align-items: center; gap: var(--kb-unit); }
   .kb-lane[data-folded="true"] .kb-fold { order: -1; margin-inline-start: 0; }
   .kb-board[data-focus="true"] { grid-template-columns: repeat(2, minmax(var(--kb-min), 1fr)); }
   /* T3's settings group draws the lane. Its corners follow the theme down to none at all. */
@@ -375,6 +421,23 @@
     color: var(--kb-subtle);
     line-height: 1.5;
   }
+  /* A snoozed thread wants nothing yet, so its row is slim and quiet, and its clock takes no status colour. */
+  .kb-card[data-snoozed="true"] { --kb-pad: var(--kb-small); }
+  .kb-card[data-snoozed="true"] .kb-face:not(:hover) { background: color-mix(in srgb, var(--kb-card) 35%, transparent); }
+  .kb-card[data-snoozed="true"] .kb-lines { gap: 0; }
+  .kb-card[data-snoozed="true"] .kb-title { -webkit-line-clamp: 1; font-weight: 400; }
+  .kb-clock { display: inline-flex; align-items: center; gap: var(--kb-unit); }
+  .kb-wake {
+    display: flex;
+    flex-wrap: wrap;
+    /* Lines up with the title, after T3's project icon. */
+    padding-inline-start: calc(5.5 * var(--kb-unit));
+    font-size: var(--kb-caption);
+    line-height: 1.5;
+    color: var(--kb-subtle);
+  }
+  .kb-wake > span { min-width: 0; overflow-wrap: anywhere; }
+  .kb-wake > span + span::before { content: "·"; margin-inline: var(--kb-unit); }
   /* T3's Undo notice shrinks to its icon before it crowds the buttons. */
   .kb-undo { flex: 0 1 12rem; margin-inline-start: auto; }
   .kb-undo:empty { display: none; }

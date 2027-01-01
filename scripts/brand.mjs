@@ -7,7 +7,6 @@ import { readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const read = path => readFileSync(path, "utf8");
-const notice = "Use the board as your home screen. Threadwall is unofficial and is not affiliated with, endorsed by or maintained by T3 Tools, Inc.";
 
 // Outlined cards from the sidebar icon. The path also works in the host's monochrome SVGs.
 const cards = [[1.5, 2.5, 3, 5], [1.5, 9.5, 3, 4], [6.5, 2.5, 3, 11], [11.5, 2.5, 3, 7]];
@@ -126,9 +125,6 @@ export async function brand(folder, chromium) {
         // Retain the desktop's actual release channel and every native bridge operation.
         text = once(text, /[\w$]+\?\.baseName\?\?`T3 Code`/g, "`Threadwall`");
         text = once(text, /[\w$]+\?\.displayName\?\?(?=[\w$]+\(\{baseName:)/g, "");
-      }
-      if (file.startsWith("SettingsPanels-")) {
-        text = once(text, "Use the Threadwall board as the home screen. Off restores T3’s own home. Saved on this device.", notice);
       }
       if (text.includes("T3 Code failed to start")) {
         text = text.replace("https://github.com/pingdotgg/t3code/issues/new", "https://github.com/carlosrudriguez/threadwall/issues/new");

@@ -25,6 +25,14 @@ export type Card = {
   started?: number | undefined;
   finished?: number | undefined;
   requested?: number | undefined;
+  /** When the usage limit that stopped its run resets, if T3 recorded that. */
+  resets?: number | undefined;
+  /** T3 has been told to carry on by itself at that time. */
+  resumes?: boolean | undefined;
+  /** When T3 wakes the thread. Set only while it is snoozed, which keeps the card out of every column. */
+  snoozedUntil?: string;
+  /** What a limited thread does when it wakes: T3 resumes it, or it goes to Review as it is. */
+  wakes?: "resume" | "review" | undefined;
   progress?: string | undefined;
   progressLabel?: string | undefined;
   detail?: string;
@@ -58,6 +66,12 @@ export type View = {
   byProject: boolean;
   foldTodo: boolean;
   foldDone: boolean;
+  /** Switches of Threadwall's page in Settings, on until turned off there. */
+  sections: boolean;
+  snoozed: boolean;
+  usage: boolean;
+  foldSeen: boolean;
+  foldSnoozed: boolean;
   order: string[];
   ranks: Record<string, string>;
   /**
@@ -67,9 +81,15 @@ export type View = {
   placements: Record<string, { lane: Lane; stamp: string; unread?: true; run?: string }>;
 };
 export const defaults: View = {
-  byProject: false, foldTodo: false, foldDone: false,
+  byProject: false, foldTodo: false, foldDone: false, foldSeen: false, foldSnoozed: false,
+  sections: true, snoozed: true, usage: true,
   project: "", sort: "recent", focus: false, compact: false, order: [], ranks: {}, placements: {},
 };
+
+export const VIEW_KEY = "threadwall.view.v1";
+export function loadView() {
+  try { return decode(localStorage.getItem(VIEW_KEY)); } catch { return decode(null); }
+}
 
 export function decode(value: string | null): View {
   try {
@@ -80,6 +100,11 @@ export function decode(value: string | null): View {
       byProject: data.byProject === true,
       foldTodo: data.foldTodo === true,
       foldDone: data.foldDone === true,
+      foldSeen: data.foldSeen === true,
+      foldSnoozed: data.foldSnoozed === true,
+      sections: data.sections !== false,
+      snoozed: data.snoozed !== false,
+      usage: data.usage !== false,
       compact: data.compact === true,
       focus: data.focus === true,
       order: Array.isArray(data.order) ? [...new Set<string>(data.order.filter((id: unknown) => typeof id === "string"))] : [],
@@ -189,10 +214,24 @@ export function matches(card: Card, filter: Filter) {
   }
 }
 
-/** Cycle through outstanding decisions before unseen outcomes, even under a title or manual sort. */
-export function nextReview(cards: Card[], visited?: Set<string>) {
-  const first = () => cards.find(c => c.urgent && !visited?.has(c.id))
-    ?? cards.find(c => (c.unread || c.wokeAt) && !visited?.has(c.id));
+/** What still waits for someone: decisions and unseen outcomes, without the conversation that is open. */
+export function outstanding(cards: Card[], openId?: string | null) {
+  return cards.filter(c => c.id !== openId && (c.urgent || c.unread || c.wokeAt));
+}
+
+/**
+ * Cycle through outstanding decisions before unseen outcomes, even under a title or manual sort.
+ * From a conversation, that one counts as visited, however it was opened.
+ */
+export function nextReview(cards: Card[], visited?: Set<string>, openId?: string | null) {
+  const waiting = outstanding(cards, openId);
+  // Leaves the cycle alone, so a thread that arrives later still comes before those already visited.
+  if (!waiting.length) return undefined;
+  if (openId && outstanding(cards).length > waiting.length) visited?.add(openId);
+  const first = () => {
+    const left = waiting.filter(c => !visited?.has(c.id));
+    return left.find(c => c.urgent) ?? left[0];
+  };
   let next = first();
   if (visited) {
     if (!next) {
@@ -214,33 +253,78 @@ export function duration(start: number, end: number) {
   return minutes ? minutes + "m " + seconds % 60 + "s" : seconds + "s";
 }
 
+/** When the limit that stopped a run resets. A time from before the stop is an old reading, so it says nothing. */
+export function limitReset(resetAt: string | null | undefined, stoppedAt: string | null | undefined) {
+  const reset = Date.parse(resetAt ?? "");
+  return reset > Date.parse(stoppedAt ?? "") ? reset : undefined;
+}
+
+/** Once the time has passed, only T3 can tell whether the limit has lifted. */
+export function resetText(resets: number, now: number, resumes = false) {
+  return resets > now ? (resumes ? "Resumes in " : "Resets in ") + duration(now, resets) : "Reset time passed";
+}
+
+/** The day before a clock time, which today needs none: "tomorrow ", "Mon " or "18 Jan ". */
+export function dayBefore(at: number, now: number) {
+  const day = (time: number) => {
+    const date = new Date(time);
+    return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
+  };
+  const days = day(at) - day(now);
+  if (days < 2) return days === 1 ? "tomorrow " : "";
+  return new Intl.DateTimeFormat(undefined, days < 7 ? { weekday: "short" } : { day: "numeric", month: "short" }).format(at) + " ";
+}
+
 export function moveLabel(kind: Move, target: Lane, original: Lane) {
   if (kind === "settle") return "Settle thread";
   if (kind === "unsettle") return "Un-settle and move to " + titles[target];
   return (target === original ? "Restore to " : "Move to ") + titles[target];
 }
 
-export const sameGroup = (a: Card, b: Card, view: View) =>
-  !!a.urgent === !!b.urgent && (!view.byProject || a.projectId === b.projectId);
+/** Review's sections, in order. Needs you and New ask for a look. Seen has had one. */
+export const sections = { needs: "Needs you", fresh: "New", seen: "Seen" };
+export type Section = keyof typeof sections;
+const sectionKeys = Object.keys(sections) as Section[];
+
+export function section(card: Card, lane: Lane, view: View): Section | null {
+  if (lane !== "review" || !view.sections) return null;
+  return card.urgent ? "needs" : card.unread || card.wokeAt ? "fresh" : "seen";
+}
+
+/** What an order within a column may not cross. */
+export const groupOf = (card: Card, lane: Lane, view: View) =>
+  [view.byProject ? card.projectId : "", card.urgent ? "!" : ".", section(card, lane, view)].join("|");
+export const sameGroup = (a: Card, b: Card, lane: Lane, view: View) => groupOf(a, lane, view) === groupOf(b, lane, view);
 
 /** Place an end marker only beside a drawn peer. A new group gets a lane highlight alone. */
-export function markerAfter(drawn: Card[], dragged: Card, view: View, before?: string) {
+export function markerAfter(drawn: Card[], dragged: Card, lane: Lane, view: View, before?: string) {
   if (before && drawn.some(card => card.id === before)) return undefined;
-  return drawn.findLast(card => sameGroup(card, dragged, view))?.id;
+  return drawn.findLast(card => sameGroup(card, dragged, lane, view))?.id;
+}
+
+function finds(card: Card, query: string) {
+  const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const text = [card.title, card.project, card.status, card.branch, card.provider, card.detail, card.progress, card.keywords]
+    .join(" ").toLowerCase();
+  return words.every(word => text.includes(word));
+}
+
+/** Snoozed threads to show at the foot of To do, soonest to wake first. No count, quick filter or sort order includes them. */
+export function sleepers<T extends Card>(cards: T[], view: View, query = ""): T[] {
+  const wake = (card: Card) => Date.parse(card.snoozedUntil ?? "");
+  return !view.snoozed ? [] : cards
+    .filter(card => card.snoozedUntil && (!view.project || card.projectId === view.project) && finds(card, query))
+    .sort((a, b) => wake(a) - wake(b) || a.id.localeCompare(b.id));
 }
 
 export function arrange<T extends Card>(cards: T[], view: View, query = "", moving?: string) {
-  const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const ranks = new Map(view.order.map((id, index) => [id, index]));
   const result: Record<Lane, T[]> = { todo: [], running: [], review: [], done: [] };
   for (const card of cards) {
     if (view.project && card.projectId !== view.project) continue;
     // An accepted move can change the very status that matched the search.
-    if (words.length && card.id !== moving) {
-      const text = [card.title, card.project, card.status, card.branch, card.provider, card.detail, card.progress, card.keywords]
-        .join(" ").toLowerCase();
-      if (!words.every(word => text.includes(word))) continue;
-    }
+    if (card.id !== moving && !finds(card, query)) continue;
     result[column(card, view)].push(card);
   }
   for (const lane of lanes) {
@@ -261,7 +345,10 @@ export function arrange<T extends Card>(cards: T[], view: View, query = "", movi
     // Without a rank, these are new arrivals and go above the cards that have one.
     const fresh = (card: Card) => lane === "running" || (lane === "done" && when(card) > (newest.get(scope(card)) ?? -Infinity))
       || unseen(card) || (lane === "review" && !!card.urgent);
+    const part = (card: Card) => sectionKeys.indexOf(section(card, lane, view)!);
     result[lane].sort((a, b) => {
+      const parts = part(a) - part(b);
+      if (parts) return parts;
       if (view.byProject && a.projectId !== b.projectId) {
         return a.project.localeCompare(b.project) || a.projectId.localeCompare(b.projectId);
       }
@@ -291,7 +378,7 @@ export function move(cards: Card[], view: View, id: string, target: Lane, before
   if (origin !== target && !holds(card, target)) return view;
   const groups = arrange(cards, view, query, id);
   if (!groups[origin].includes(card)) return view;
-  const peers = groups[target].filter(c => sameGroup(c, card, view));
+  const peers = groups[target].filter(c => sameGroup(c, card, target, view));
   const next = peers.filter(c => c !== card);
   const index = before ? next.findIndex(c => c.id === before) : next.length;
   if (index < 0 || (origin === target && peers.indexOf(card) === index)) return view;
@@ -355,7 +442,7 @@ export function follow(cards: Card[], view: View, { id, target, move: kind, slot
     return { ...view, placements };
   }
   if (filter) cards = cards.filter(c => c.id === id || matches(c, filter));
-  const peer = arrange(cards, view, query)[target].find(c => c.id === slot?.before && sameGroup(c, card, view));
+  const peer = arrange(cards, view, query)[target].find(c => c.id === slot?.before && sameGroup(c, card, target, view));
   return move(cards, view, id, target, peer?.id, query);
 }
 

@@ -1,6 +1,6 @@
 /**
  * Start the real T3 app, routes and settings with synthetic threads for its sidebar and the board alike.
- * No environment is connected. Rename, Settle, Un-settle and Mark unread change the synthetic records only, and
+ * No environment is connected. Rename, Settle, Un-settle, Wake and Mark unread change the synthetic records only, and
  * other server actions fail. Themes are installed and selected through T3's own code.
  */
 import "./i18n/initializeI18n";
@@ -184,6 +184,7 @@ Object.assign(threadEnvironment, {
     (_, now) => ({ settledOverride: "settled", settledAt: now, pinnedAt: null })),
   unsettle: command((_, now) => ({ settledAt: null, updatedAt: now }), ({ restoreUnsettledAt }, now) => ({
     settledOverride: "active", settledAt: null, unsettledAt: restoreUnsettledAt === undefined ? now : restoreUnsettledAt })),
+  unsnooze: command(() => ({ snoozedUntil: null, snoozedAt: null })),
   // As T3's server does, which leaves the rest of the thread alone.
   markUnread: command(({ threadId }) => ({ lastVisitedAt: new Date(Date.parse(
     appAtomRegistry.get(state).shells.find(shell => shell.id === threadId).latestRun.completedAt) - 1).toISOString() })),

@@ -5,8 +5,8 @@
 import { join } from "node:path";
 import assert from "node:assert/strict";
 import { boardFills, openApp, origin, shortcut, threadFills } from "./build-harness.mjs";
-import { outcomeTest, settleTest } from "./offline.mjs";
-import { panelTest } from "./panel.mjs";
+import { outcomeTest, partsTest, settleTest } from "./offline.mjs";
+import { onwardTest, panelTest } from "./panel.mjs";
 import { boardControlsTest, ownThemesTest, themeTest } from "./production.mjs";
 
 /** What a card or a sidebar row draws, in order: each text, icon and picture, without hover controls or board cues. */
@@ -328,7 +328,7 @@ export async function browserTest(root, capture) {
     const toggle = page.getByRole("switch", { name: "Threadwall" });
     const entry = page.locator("[data-app-sidebar]").getByRole("button", { name: "Threadwall", exact: true });
     const modal = page.locator("[data-app-modal]");
-    await page.goto(origin + "/settings/general");
+    await page.goto(origin + "/settings/threadwall");
     await toggle.click();
     await board.waitFor({ state: "detached" });
     await page.reload();
@@ -338,7 +338,7 @@ export async function browserTest(root, capture) {
     await page.getByRole("link", { name: "T3 Code home" }).waitFor();
     await entry.waitFor();
     assert.equal(await board.count(), 0);
-    await page.goto(origin + "/settings/general");
+    await page.goto(origin + "/settings/threadwall");
     await toggle.click();
     await board.waitFor();
     await page.keyboard.press("Escape");
@@ -415,8 +415,10 @@ export async function browserTest(root, capture) {
     await boardControlsTest({ page, board, card, lane, button, back, scenario });
     await cardTest({ page, board, card, lane, button, item, scenario, settled, capture });
     await panelTest({ page, board, card, lane, button, back, entry, scenario, settled, capture });
+    await onwardTest({ page, board, card, back, scenario, settled, capture });
     await outcomeTest({ page, card, lane, button, item, scenario });
     await settleTest({ page, card, lane, button, item, scenario, settled, capture });
+    await partsTest({ page, board, card, lane, button, item, back, scenario, settled, capture });
     await themeTest({ page, card, button, scenario });
     await ownThemesTest({ page, scenario });
     assert.deepEqual(errors, []);

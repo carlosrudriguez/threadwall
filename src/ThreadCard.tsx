@@ -25,7 +25,8 @@ import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { requestWorkspaceFocus } from "../lib/workspaceFocus";
 import { ThreadwallViewContext, readThreadwallSidebar } from "./Integration";
-import { duration, lanes, moveFor, moveLabel, titles, type Card, type Lane } from "./model";
+import { duration, lanes, moveFor, moveLabel, resetText, titles, type Lane } from "./model";
+import { WakeClock, WakeNote } from "./Sections";
 import { usePermitted, type BoardCard } from "./useThreadwall";
 
 type Props = {
@@ -52,8 +53,11 @@ type Props = {
 
 /** What a card shows, from T3's thread row or draft row. */
 type Face = Pick<ThreadwallRowPieces, "label" | "titleLine" | "top" | "slot" | "middle" | "bottom" | "onContextMenu"> &
-  Partial<Pick<ThreadwallRowPieces, "rowRef" | "isBusy" | "hoverCard" | "prefetch" | "onKeyDown">> &
-  { cues: { text: string; icon?: ReactNode; strong?: boolean }[] };
+  Partial<Pick<ThreadwallRowPieces, "rowRef" | "isBusy" | "hoverCard" | "prefetch" | "onKeyDown">> & {
+    cues: { text: string; icon?: ReactNode; strong?: boolean }[];
+    /** Takes the place of everything a full card says below its title. */
+    note?: ReactNode;
+  };
 
 /** Marks a dragged card, so the board never takes a link, text or file for one. */
 export const dragType = "application/x-threadwall";
@@ -164,8 +168,8 @@ export const ThreadCard = memo(function ThreadCard(props: Props) {
     return () => { if (node) leave(card.id, node); };
   }, [card.id, leave]);
   return (
-    <article ref={article} role="listitem" draggable={renaming === null} className="kb-card" data-kb-id={card.id} data-project={card.projectId}
-      data-thread-item={card.thread && card.id}
+    <article ref={article} role="listitem" draggable={renaming === null && !card.snoozedUntil} className="kb-card" data-kb-id={card.id}
+      data-thread-item={card.thread && card.id} data-snoozed={!!card.snoozedUntil}
       data-priority={card.urgent ? "urgent" : "normal"} data-dragging={dragging} data-before={props.before}
       onDragStart={event => {
         event.dataTransfer.setData(dragType, "move");
@@ -183,6 +187,12 @@ export const ThreadCard = memo(function ThreadCard(props: Props) {
 function ThreadFace({ row, ...props }: Props & { row: NonNullable<BoardCard["thread"]> }) {
   const { card, renaming, startRename } = props;
   const draw = (pieces: ThreadwallRowPieces) => {
+    if (card.snoozedUntil) {
+      const status = pieces.statusLabel ?? (pieces.draftIndicator ? "Unsent reply" : null);
+      return <CardBody {...props} face={{ ...pieces, label: pieces.label + ", Snoozed", cues: [], middle: null, bottom: null,
+        slot: <WakeClock until={card.snoozedUntil} />,
+        note: <WakeNote until={card.snoozedUntil} wakes={card.wakes} project={row.projectDisplayName ?? card.project} status={status} /> }} />;
+    }
     const cues = movedCue(props);
     if (card.explains ?? pieces.statusLabel === null) cues.push({ text: card.status, strong: !!card.urgent });
     // T3 puts other statuses before Woke, which is still why the card is up for review.
@@ -237,24 +247,27 @@ const movedCue = ({ card, lane }: Props): Face["cues"] =>
   card.lane === lane ? [] : [{ text: card.settled ? titles.done : `Moved from ${titles[card.lane]}` }];
 
 /** Only active clocks tick, and only while the board is on screen. */
-function Elapsed({ card }: { card: BoardCard }) {
+function Elapsed({ card, resets }: { card: BoardCard; resets: number | undefined }) {
   const { shown } = use(ThreadwallViewContext);
   const { started, finished, requested } = card;
-  const live = shown === "board" && finished === undefined;
+  const live = shown === "board" && (finished === undefined || resets !== undefined);
   const clock = visibleClock(secondTick, useOwnerWindow());
   const tick = useSyncExternalStore(live ? clock.subscribe : idleClock, clock.getSnapshot, clock.getSnapshot);
   const now = card.thread ? toServerClock(card.thread.thread.environmentId, tick) : tick;
   const run = started !== undefined && duration(started, finished ?? now);
   const wait = requested !== undefined && duration(requested, now);
-  if (!run && !wait) return null;
+  if (!run && !wait && resets === undefined) return null;
   return <div className="kb-elapsed">
     {run && <span>{finished !== undefined ? "Ran" : "Elapsed"} {run}</span>}
     {wait && <span>Awaiting you {wait}</span>}
+    {resets !== undefined && <span>{resetText(resets, now, card.resumes)}</span>}
   </div>;
 }
 
 function CardBody({ card, renaming, dragging, open, face, ...props }: Props & { face: Face }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  // A settled thread has been put away, so nobody waits for its limit.
+  const resets = props.lane === "done" ? undefined : card.resets;
   // The press that ends a rename by leaving its field must not also open the card.
   const pressed = useRef(false);
   const click = (event: MouseEvent) => {
@@ -297,20 +310,22 @@ function CardBody({ card, renaming, dragging, open, face, ...props }: Props & { 
             {line === "top" ? <><div className="kb-lead">{face.top}</div><span className="kb-slot">{face.slot}</span></>
               : face[line]}
           </div>}
-          {line === face.titleLine && <>
+          {line === face.titleLine && (face.note ?? <>
             {!!face.cues.length && <div className="kb-cues" aria-hidden>
               {face.cues.map(({ text, icon, strong }) =>
                 <span key={text} className="kb-cue" data-strong={!!strong}>{icon}{text}</span>)}
             </div>}
-            {(card.started !== undefined || card.requested !== undefined) && <Elapsed card={card} />}
+            {(card.started !== undefined || card.requested !== undefined || resets !== undefined) &&
+              <Elapsed card={card} resets={resets} />}
             {card.progress && <p className="kb-progress" dir="auto">
               {card.progressLabel && card.progressLabel + " · "}{card.progress}
             </p>}
             {!card.progress && card.detail && card.detail !== card.title && <p className="kb-detail" dir="auto">{card.detail}</p>}
-          </>}
+          </>)}
         </Fragment>)}
       </div>
-      <MoveMenu {...props} card={card} onOpenChange={setMenuOpen} />
+      {/* A drop or a move cannot say when a snooze should end. T3's own menu can. */}
+      {!card.snoozedUntil && <MoveMenu {...props} card={card} onOpenChange={setMenuOpen} />}
     </HoverCard>
   );
 }

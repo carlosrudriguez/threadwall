@@ -13,7 +13,8 @@ import {
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { asLaunchingThread, isThreadWorking } from "@t3tools/client-runtime/state/thread-inbox";
 import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
-import { effectiveSnoozed, hasUnseenRunFailure, threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
+import { threadLimitNoticeResetAt } from "@t3tools/client-runtime/state/thread-execution";
+import { effectiveSnoozed, hasUnseenRunFailure, isIndefiniteSnooze, threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 import { resolveSettledThreadTimestamp, toSortableTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import {
   hasUnseenCompletion,
@@ -52,7 +53,7 @@ import { useEnvironmentScopeDenied } from "../state/session";
 import { useThreadSelectionStore } from "../threadSelectionStore";
 import { useUiStateStore } from "../uiStateStore";
 import { useHistory } from "./useHistory";
-import { type Card, effectiveProject } from "./model";
+import { type Card, effectiveProject, limitReset } from "./model";
 
 type ThreadRow = ComponentProps<typeof SidebarThreadRow>;
 type DraftRow = ComponentProps<typeof SidebarDraftRow>;
@@ -192,6 +193,21 @@ useComposerDraftStore.subscribe((next, prev) => {
   }
 });
 
+/**
+ * When the limit that stopped a thread resets, or when T3 will carry on by itself, which can be a later try of its own.
+ * T3 keeps the reset with the failure. The provider's windows cannot say which of them stopped the run.
+ */
+function recovery(thread: EnvironmentThreadShell, now: string): Pick<Card, "resets" | "resumes"> {
+  const { latestRun: run, limitRecovery: plan, snoozedUntil } = thread;
+  const after = (at: string | null | undefined) => limitReset(at, run?.completedAt ?? run?.requestedAt ?? thread.updatedAt);
+  const next = threadLimitNoticeResetAt(thread, Date.parse(now));
+  const resumesAt = plan?.autoResume && plan.runId === run?.runId && plan.resetAt === next
+    && !(snoozedUntil && isIndefiniteSnooze(snoozedUntil)) ? after(next) : undefined;
+  if (resumesAt === undefined) return { resets: after(thread.runtime?.usageLimitResetAt) };
+  // A snooze that lasts longer holds the thread until it ends.
+  return { resets: Math.max(resumesAt, Date.parse(snoozedUntil ?? "") || 0), resumes: true };
+}
+
 /** Only time the current run or a known pair of endpoints. An edit or settlement is never a stop time. */
 function activity(thread: EnvironmentThreadShell, lane: Card["lane"], asks: Card["asks"]) {
   const run = thread.latestRun;
@@ -281,7 +297,8 @@ export function useThreadwall(projectFilter: string, query: string) {
   const history = useHistory(threads, scope, project, query);
   const cards: BoardCard[] = [];
   for (const shell of threads) {
-    if (shell.deletedAt != null || effectiveSnoozed(shell, { now })) continue;
+    if (shell.deletedAt != null) continue;
+    const snoozedUntil = effectiveSnoozed(shell, { now }) ? shell.snoozedUntil : null;
     const id = scopedThreadKey(scopeThreadRef(shell.environmentId, shell.id));
     const thread = launching.has(id) ? asLaunchingThread(shell) : shell;
     const projectId = scopedProjectKey(scopeProjectRef(thread.environmentId, thread.projectId));
@@ -299,6 +316,7 @@ export function useThreadwall(projectFilter: string, query: string) {
     const instance = thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId;
     const detail = thread.source.latestVisibleMessage?.text.trim().slice(0, 240);
     const entries = lookups.providerEntriesByEnvironment.get(thread.environmentId) ?? NO_PROVIDERS;
+    const limit = status === "limited" ? recovery(thread, now) : {};
     const connected = lookups.serverConfigs.has(thread.environmentId);
     const row = rowProject(thread.environmentId, thread.projectId);
     const usage = providerFor(thread.environmentId, instance, thread.modelSelection.model);
@@ -315,6 +333,11 @@ export function useThreadwall(projectFilter: string, query: string) {
       settles: !!state.settles && connected,
       activity: [thread.latestRun?.runId, thread.latestRun?.status, thread.latestRun?.completedAt, ""].join("/"),
       ...activity(thread, state.lane, status),
+      ...limit,
+      ...(snoozedUntil ? { snoozedUntil } : {}),
+      // A snooze that ends before the reset leaves the thread waiting in Review.
+      ...(snoozedUntil && status === "limited"
+        ? { wakes: limit.resumes && limit.resets! <= Date.parse(snoozedUntil) ? "resume" : "review" } : {}),
       unsent: unsent.has(id),
       failed: status === "failed" || thread.latestRun?.status === "failed",
       ...(state.urgent ? { asks: status } : {}),
@@ -326,7 +349,7 @@ export function useThreadwall(projectFilter: string, query: string) {
       unread: hasUnseenCompletion({ ...thread, lastVisitedAt: lastVisit }),
       provider: usage.entry?.displayName ?? instance,
       usage,
-      keywords: [row.projectDisplayName, environmentLabel, thread.settledOverride === "settled" ? gt`Settled` : "",
+      keywords: [row.projectDisplayName, environmentLabel, thread.settledOverride === "settled" ? gt`Settled` : "", snoozedUntil ? gt`Snoozed` : "",
         resolveSidebarThreadStatus(thread, lastVisit, wake, gt).topStatus?.label].join(" "),
       thread: {
         ...row, thread, environmentLabel, wokeAt: wake,

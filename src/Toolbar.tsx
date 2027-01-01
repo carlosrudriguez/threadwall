@@ -3,7 +3,7 @@
  * Project selection uses scoped identifiers even when display names coincide.
  * Menu buttons name themselves buttons, as themes style those and not T3's menu triggers.
  */
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { ArrowDownUp, Check, ChevronDown, Folder, ListFilter, Plus, Search, X, RotateCcw } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { ButtonGroup, ButtonGroupSeparator } from "../components/ui/group";
@@ -11,7 +11,8 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "../components/ui/i
 import { Menu, MenuCheckboxItem, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../components/ui/menu";
 import { ESCAPE_LAYER_SELECTOR, TYPE_TO_FOCUS_EDITABLE_SELECTOR } from "../components/chat/composerFocusRedirect";
 import { useStableCallback } from "../hooks/useStableCallback";
-import { defaults, filterKeys, filters, matches, nextReview, sorts, suggestProject, type Card, type Filter, type View } from "./model";
+import { useNextThread } from "./Integration";
+import { defaults, filterKeys, filters, matches, nextReview, outstanding, sorts, suggestProject, type Card, type Filter, type View } from "./model";
 
 type Project = { id: string; name: string };
 type Props = {
@@ -19,6 +20,11 @@ type Props = {
   view: View;
   change: (next: Partial<View>) => void;
   active: boolean;
+  /** The card of the conversation that covers the board. */
+  openId: string | null;
+  /** The quick filter, project and search that narrow the queue, by name. Empty without any. */
+  narrowed: string;
+  clear: () => void;
   cards: Card[];
   review: Card[];
   filter: Filter | null;
@@ -80,15 +86,24 @@ export function PlanThread({ projects, current, create, cards }: {
   );
 }
 
-export function Toolbar({ projects, view, change, query, search, active, cards, filter, choose, review, open }: Props) {
+export function Toolbar({ projects, view, change, query, search, active, cards, filter, choose, review, open, openId, narrowed, clear }: Props) {
   const visited = useRef(new Set<string>());
   useEffect(() => { visited.current.clear(); }, [filter, query, view.project]);
-  const available = !!nextReview(review);
+  const waiting = outstanding(review, openId).length;
+  const available = waiting > 0;
   const next = useStableCallback(() => {
-    const target = nextReview(review, visited.current);
+    const target = nextReview(review, visited.current, openId);
     if (!target) return;
     open(target.id);
   });
+  // A conversation goes on with this same cycle. Lent before paint, so its count never lags behind the page.
+  const covered = openId !== null;
+  const widen = useStableCallback(clear);
+  useLayoutEffect(() => {
+    if (!covered) return;
+    useNextThread.setState({ waiting, narrowed, open: next, clear: widen }, true);
+    return () => useNextThread.setState(null, true);
+  }, [covered, waiting, narrowed, next, widen]);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!active) return;

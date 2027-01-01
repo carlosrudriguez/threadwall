@@ -10,17 +10,33 @@ Everything the board does, in detail. For installation see the [README](../READM
 | T3’s left sidebar | **Threadwall** at the bottom, which also opens the board | |
 | Keyboard | **⌥⌘K** on macOS, **Ctrl+Alt+K** elsewhere | The same keys, also inside a conversation |
 | Command palette | **Open Threadwall** | **Exit Threadwall** |
-| Settings → General → Sidebar | **Threadwall** switch | The same switch |
+| Settings → Threadwall | **Threadwall** switch | The same switch |
 
 All of them change one setting, saved on this device. Turning Threadwall on opens the board. From Settings, the board becomes home and you stay in Settings. Turning it off shows stock T3 at once and keeps an open conversation open. From the board, T3 shows its own home, which usually starts a new draft. If the change cannot be saved, Threadwall shows a warning and stays as it was.
 
 The keys leave terminals, previews, dialogs, open menus such as the model picker, and Settings alone.
 
+## Settings
+
+**Settings → Threadwall** holds that switch and three parts of the board. All are on at first. Turn off what you don’t want:
+
+| Switch | Off |
+| --- | --- |
+| **Review sections** | Review is one list again, in the same order |
+| **Snoozed threads** | Snoozed threads appear only in T3’s own sidebar |
+| **Provider usage** | The rings beside **New thread** are hidden |
+
+Changes apply at once and are saved on this device. If one cannot be saved, the page says so and the switch stays as it was.
+
 ## Conversations
 
 - Select a card, or choose **New thread**, to open T3’s own conversation. The board is hidden and T3’s left sidebar returns, just as wide or as collapsed as you left it. Use the sidebar to switch conversations as usual.
 - Choose **Back to Threadwall** at the top left of the conversation, **Threadwall** in the sidebar, or press **Esc** to return. Threadwall stays on. The board keeps its search, filters, order and scroll position, and focus returns to the card of the conversation you left. Text you typed stays as a draft.
-- **Esc** first closes any open menu, dialog, search or picker, and stops a run where T3 uses it for that. It is left alone in terminals, file and preview panels, side chats and other text fields.
+- **Next** beside it opens the next thread that waits in Review, without a stop at the board. Its number counts the others that wait: requests and other urgent cards, unread results and expired reminders. Press **⌥⌘J** on macOS or **Ctrl+Alt+J** elsewhere for the same, also while you type a message, which stays as a draft. It only opens threads.
+- **Next** continues the cycle of **N** on the board, with the same search, project and quick filter. It never offers the open thread. With nothing else waiting it stays in place, dimmed and without a number.
+- While a quick filter, a project or a search narrows that count, a notice at the top right, before T3’s panel buttons, names them. Choose it to clear them all without leaving the conversation. In windows under 1,024 px wide it shows its icons alone, and its tooltip has the names.
+- In windows under 1,024 px wide, the two controls shorten to **← Threadwall** and the number with an arrow. Under 480 px, the way back is its arrow alone.
+- **Esc** first closes any open menu, dialog, search or picker, and stops a run where T3 uses it for that. It is left alone in terminals, file and preview panels, side chats and other text fields. The keys for **Next** rest in the same places, and while a menu or dialog is open.
 - **Threadwall** in the sidebar is highlighted while Threadwall is on. When the sidebar is collapsed, its icon moves beside the sidebar toggle in windows at least 768 px wide. In narrower windows, open the sidebar to find it. Conversations show **Back to Threadwall** there instead.
 - On the board, T3’s sidebar and its shortcut are unavailable. Reach Settings, Usage and other pages from the command palette. **Back** in the sidebar leaves Pull requests and similar pages.
 
@@ -28,7 +44,7 @@ The keys leave terminals, previews, dialogs, open menus such as the model picker
 
 ### Provider limits
 
-A provider’s ring stays beside **New thread** while it has a thread in **To do**, **Working** or **Review**, even when no agent is running. A draft counts once it has a provider selected. Threads in **Settled** don’t count. Threads using the same instance on the same machine share a ring. The project menu sets the scope. Searching or using a quick filter leaves the rings in place.
+A provider’s ring stays beside **New thread** while it has a thread in **To do**, **Working** or **Review**, even when no agent is running. A draft counts once it has a provider selected. Threads in **Settled** don’t count. Threads using the same instance on the same machine share a ring. The project menu sets the scope. Searching or using a quick filter leaves the rings in place. Snoozed threads don’t count. Hide the rings in **Settings → Threadwall**.
 
 The ring shows the lowest remaining percentage across the session and weekly limits that apply to those threads’ models. A weekly-only plan shows its weekly allowance. If neither window exists, Threadwall uses the other plan limits T3 reports. The ring turns amber at 25% and red at 10%. A dotted grey ring means no current reading is available. A dashed red ring means 0% remains.
 
@@ -38,11 +54,14 @@ Hover over a ring, focus it with **Tab**, or tap it to see the individual allowa
 
 | Column | What appears here |
 | --- | --- |
-| To do | Unsent drafts with content, threads that have never run, and work moved here for later. |
+| To do | Unsent drafts with content, threads that have never run, and work moved here for later. Snoozed threads follow below. |
 | Working | Work in progress, including setup and background waits. |
-| Review | Everything that has run and is not settled. Approvals, questions, plans, unseen failures and offline work come first, then unread results and expired reminders, then outcomes you have seen, including stopped and failed runs. |
+| Review | Everything that has run and is not settled. Approvals, questions, plans, unseen failures and offline work come first, then unread results and expired reminders, then outcomes you have seen, including stopped and failed runs. Headings mark these three groups. |
 | Settled | Threads that are settled in T3, whether by you, by an agent or by T3 itself after inactivity or a merged pull request. If T3 settles a thread by itself before you have seen its result, the card waits in Review until you have. |
 
+- Review has three sections. **Needs you** holds requests, unseen failures and other urgent cards, **New** holds unread results and expired reminders, and **Seen** the rest. An empty section has no heading. Select **Seen** to fold it, which is remembered. Folding hides all its cards, the heading says how many, and a thread you read meanwhile joins them when you return. A search or quick filter opens it until you clear that.
+- **Snoozed** lists snoozed threads in slim rows at the foot of To do, the next to return first. Each shows the time left, when it ends and its project. One without an end comes last. Open a row, or right-click it and choose **Wake** to bring the thread back now. Rows cannot be dragged. Running threads you snoozed stay here, marked **Working**. T3 itself ends a snooze early for a request or a new failure, and the card then returns to its usual column.
+- Snoozed threads count in none of the columns, quick filters or rings, and **Next** skips them. Search finds them, also by the word “snoozed”. The list can be folded, and the heading then says how many are hidden and when the next one returns. Collapsing To do keeps both counts.
 - Choose **New thread** to open T3’s composer in the selected project. With several projects and no filter, pick a project from the menu. Your usual model and permission controls stay in the composer. Same-named projects include their workspace path or a unique identifier.
 - **To do** has its own **New thread in …** button, in the empty column or in a slim row above its cards. It names the selected project, or with **All projects** the one where a run last began. Its arrow lists the others and starts the thread in the one you pick. Leave the conversation without sending to keep what you typed in To do as a draft. An empty draft leaves no card.
 - **All projects** keeps visible threads from archived projects. Archived projects are excluded from the new-thread picker. If the selected project becomes unavailable, history and search use All projects too. Filtering to the source of a moved thread keeps a link to the conversation.
@@ -54,10 +73,11 @@ Hover over a ring, focus it with **Tab**, or tap it to see the individual allowa
 - Reply, inspect changes and handle approval requests in the conversation itself. The board never does this for you.
 - Search titles, projects, machines, visible excerpts, branches, providers and statuses. T3 can also look up older settled titles on connected machines. Search does not index entire transcripts. The project menu follows the machines visible in your sidebar.
 - Press **/** to search. On a focused card, **↑** and **↓** move through the displayed cards, **←** and **→** move between columns, **Enter** opens the thread, and **Esc** returns from the conversation.
-- Choose **Next thread** or press **N** to cycle through outstanding requests and other urgent cards in Review, then unread results and expired reminders. Each eligible thread opens once per cycle, even as results become read. Changing the search, project or quick filter starts a new cycle. Opening a card leaves approvals and settlement to you.
+- Choose **Next thread** or press **N** to cycle through outstanding requests and other urgent cards in Review, then unread results and expired reminders. Each eligible thread opens once per cycle, even as results become read. **Next** in a conversation goes on with the same cycle. Changing the search, project or quick filter starts a new cycle. Opening a card leaves approvals and settlement to you.
 - Click **Approvals**, **Questions** (including requests for action and guest messages), **Failures**, **Unread**, or **Unsent replies** to filter the board. Click the same button to clear it. Each count uses the current project, search and displayed columns across loaded threads. A thread may count in more than one category. The filter lasts for this session. In windows at least 1,248 px wide, the filters share one row with the search and the other controls. Narrower windows give them a second row. Move announcements use the filtered position.
-- Use the chevrons to collapse **To do** and **Settled** individually. Their counts stay visible. **View → Group by project** groups each column alphabetically and keeps your sort within each project. Manual ordering is limited to peers of the same priority and project while grouped. These choices are remembered on this device.
+- Use the chevrons to collapse **To do** and **Settled** individually. Their counts stay visible. **View → Group by project** groups each column alphabetically and keeps your sort within each project. Manual ordering is limited to peers of the same section, priority and project while grouped. Review keeps its sections, with the projects inside them. These choices are remembered on this device.
 - Cards use T3’s working timer and show **Awaiting you** for dated requests. **Ran** keeps the elapsed duration of the latest finished, stopped or failed run, including in Settled. Timings require the corresponding T3 timestamps. Durations measure elapsed time including waits. They do not accumulate across runs.
+- A thread stopped by a usage limit counts down with **Resets in …** beside T3’s **Limited** status, in compact cards too. The time is the one T3 recorded when that limit stopped the run. Once it is over, the card says **Reset time passed** until the thread moves on. If T3 recorded no time, or only one from before the stop, the card shows none. If T3 is set to resume the run by itself, the line says **Resumes in …** instead, and counts to that moment. The board only reports it. Turn that on or off in T3. Cards in Settled leave the line out.
 - **Background** describes a reported task. **Latest update** is the most recent visible assistant message from this run. If neither is available, the usual status and message preview remain. Compact cards hide both activity and message previews. Search matches activity text without the added labels.
 - **View** offers compact cards and a focused view of running work and review requests. On narrow windows scroll horizontally between columns. Each column scrolls separately. Scrollbars appear as you scroll or point at the thumb and fade away after scrolling stops.
 - Drag a card to move or reorder it, or use its **…** menu. The menu and drag target say **Settle thread** or **Un-settle and move to…** when the move changes T3’s state. A move into **Settled** settles the thread in T3, and a move out of it un-settles the thread and leaves the card where you put it. Both act on that card alone and work exactly as **Settle** and **Un-settle** in T3’s own menu, with the same permissions, notices and **Undo**. The card shows its new place at once and returns if T3 refuses. **Undo** puts it back in the column it came from.
@@ -65,7 +85,7 @@ Hover over a ring, focus it with **Tab**, or tap it to see the individual allowa
 - Running work, approvals, questions, guest requests, offline threads and drafts cannot be settled from the board, nor can threads on a connection that may only look. Active runs and urgent requests stay in their live columns, although a plan, a failed run or a limited thread can go straight to Settled.
 - Settled lists the most recently settled first. In **Manual** order a drop there takes the position you choose, and newly settled threads still arrive at the top. Older history loads below the cards you arranged.
 - New activity supersedes manual placement. Reading an outcome, settling and un-settling, renaming or changing language keeps your placement. T3 supplies creation time for drafts, so the board tracks subsequent draft edits in the current session without storing their contents. Use **View → Restore automatic placement** to clear custom order and placements. It settles and un-settles nothing. Manual order keeps urgent requests ahead of ordinary review items. New requests appear ahead of already ordered peers. The menu moves cards within their priority group and returns keyboard focus to the card. Reordering a filtered list preserves the order of hidden cards.
-- Use **Show more** to expand a long list, then **Load older threads** in Settled for additional settled history where available. Archived and snoozed conversations stay in T3’s own views. Subagents grouped under a parent stay with their parent.
+- Use **Show more** to expand a long list, Snoozed included, then **Load older threads** in Settled for additional settled history where available. Archived conversations stay in T3’s own views. Subagents grouped under a parent stay with their parent.
 
 ## Themes
 
@@ -92,4 +112,6 @@ Themes often give columns and cards one surface, so cards mix in a little of the
 | `.kb-root`, `.kb-board` | The whole board page, and the row of columns |
 | `.kb-lane`, with `data-lane="todo"`, `running`, `review` or `done` | A column. `done` is Settled |
 | `.kb-card`, `.kb-face` | A card, and its painted surface |
+| `.kb-card[data-snoozed="true"]` | A slim row under Snoozed |
+| `.kb-section` | A heading inside a column: Needs you, New, Seen or Snoozed |
 | `.kb-plan` | The New thread button in To do |

@@ -6,7 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 
 const WEB_SOURCE = "apps/web/src";
-const REQUIRED_FILES = ["Board.tsx", "Home.tsx", "Integration.tsx", "SettingsRow.tsx"].map(
+const REQUIRED_FILES = ["Board.tsx", "Home.tsx", "Integration.tsx", "Settings.tsx"].map(
   (name) => `${WEB_SOURCE}/threadwall/${name}`,
 );
 
@@ -265,23 +265,59 @@ export type ThreadwallRowPieces = {
       replace: 'if (readPathname() !== "/" || readThreadwallEnabled()) {',
     },
   ],
-  // Settings > General > Sidebar switch.
-  "components/settings/SettingsPanels.tsx": [
+  // A conversation says when the board behind it is filtered, just before T3's panel toggles.
+  "components/chat/ChatHeader.tsx": [
     after(
-      'import { SidebarNavigationSettings } from "./SidebarNavigationSettings";\n',
-      'import { ThreadwallSettingsRow } from "../../threadwall/SettingsRow";\n',
+      'import { GuestShareIndicator } from "./GuestShareControls";\n',
+      'import { ThreadwallFilters } from "../../threadwall/Integration";\n',
     ),
-    after("        <SidebarNavigationSettings />\n", "        <ThreadwallSettingsRow />\n"),
+    after(
+      "      {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}\n",
+      "      <ThreadwallFilters />\n",
+    ),
   ],
-  // Settings search entry, which also supplies the row's title and anchor.
+  // Threadwall's page in Settings, after Appearance. Everything on it belongs to this device.
+  "components/settings/SettingsSidebarNav.tsx": [
+    after(
+      'import { mcpFailuresByEnvironmentAtom } from "../../state/presentation";\n',
+      'import { ThreadwallIcon } from "../../threadwall/Integration";\n',
+    ),
+    after('  "/settings/appearance": PaletteIcon,\n', '  "/settings/threadwall": ThreadwallIcon,\n'),
+  ],
+  "components/settings/SettingsScopeSentence.tsx": [
+    after('  "/settings/appearance",\n', '  "/settings/threadwall",\n'),
+  ],
+  // Its place in the menu, and the search entries that also supply each row's title and anchor.
   "components/settings/settingsSearch.ts": [
+    after('  | "/settings/appearance"\n', '  | "/settings/threadwall"\n'),
+    after('  "/settings/appearance": msg("Appearance"),\n', '  "/settings/threadwall": msg("Threadwall"),\n'),
+    after('      "/settings/appearance",\n', '      "/settings/threadwall",\n'),
+    after('  "/settings/appearance": null,\n', '  "/settings/threadwall": null,\n'),
     before(
       '  {\n    id: "project-order",\n',
       `  {
     id: "threadwall",
     title: msg("Threadwall"),
-    to: "/settings/general",
+    to: "/settings/threadwall",
     searchTerms: [msg("threadwall kanban board columns cards threads home main screen sidebar show hide")],
+  },
+  {
+    id: "threadwall-sections",
+    title: msg("Review sections"),
+    to: "/settings/threadwall",
+    searchTerms: [msg("threadwall board review headings group needs you new seen")],
+  },
+  {
+    id: "threadwall-snoozed",
+    title: msg("Snoozed threads"),
+    to: "/settings/threadwall",
+    searchTerms: [msg("threadwall board to do snooze wake show hide")],
+  },
+  {
+    id: "threadwall-usage",
+    title: msg("Provider usage"),
+    to: "/settings/threadwall",
+    searchTerms: [msg("threadwall board rings limits allowance remaining show hide")],
   },
 `,
     ),
@@ -364,6 +400,15 @@ export type ThreadwallRowPieces = {
   ],
 };
 
+/** T3 finds its pages by file name, so Threadwall's page needs one of its own there. */
+const ROUTE_FILE = "routes/_chat.settings.threadwall.tsx";
+const ROUTE = `import { createFileRoute } from "@tanstack/react-router";
+
+import { ThreadwallSettings } from "../threadwall/Settings";
+
+export const Route = createFileRoute("/_chat/settings/threadwall")({ component: ThreadwallSettings });
+`;
+
 /** The files of T3's own that the edits change, relative to its checkout. */
 export const patchedFiles = Object.keys(EDITS).map((name) => `${WEB_SOURCE}/${name}`);
 
@@ -391,5 +436,7 @@ export function integrate(root) {
     const source = readFileSync(join(root, file), "utf8");
     return [file, edits.reduce((text, edit) => replaceOnce(text, edit, file), source)];
   });
+  // Fails if a later T3 has a page of that name.
+  writeFileSync(join(root, WEB_SOURCE, ROUTE_FILE), ROUTE, { flag: "wx" });
   for (const [file, text] of outputs) writeFileSync(join(root, file), text);
 }

@@ -3,12 +3,12 @@
  * Wraps the content of T3's chat layout. While Threadwall is off, that content renders untouched.
  */
 import { useRouter } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { use, type ReactNode } from "react";
 import { Button } from "../components/ui/button";
 import { SharedTooltipTrigger } from "../components/ui/shared-tooltip";
 import { ThreadwallBoard } from "./Board";
-import { ThreadwallViewContext, showBoard } from "./Integration";
+import { ThreadwallViewContext, nextThreadHint, showBoard, useNextThread } from "./Integration";
 
 export function ThreadwallHome({ children }: { children: ReactNode }) {
   const { shown, openId, modalOpen } = use(ThreadwallViewContext);
@@ -33,6 +33,25 @@ function BackToThreadwall({ inert }: { inert: boolean }) {
       <SharedTooltipTrigger label="Back to Threadwall (Esc)" side="bottom" render={
         <Button variant="outline" size="sm" aria-label="Back to Threadwall" onClick={() => showBoard(router)} />
       }><ArrowLeft aria-hidden /><span><span className="kb-back-to">Back to </span>Threadwall</span></SharedTooltipTrigger>
+      <NextThread />
     </div>
+  );
+}
+
+/** Keeps its place when nothing waits, so the title never moves and a later request shows up where it is expected. */
+function NextThread() {
+  const next = useNextThread();
+  const waiting = next?.waiting ?? 0;
+  const name = (waiting ? `Next thread, ${waiting} waiting` : "No other thread waiting")
+    + (next?.narrowed ? " on the filtered board" : "");
+  // Not `disabled`, which would drop keyboard focus and the tooltip that explains it.
+  return (
+    <SharedTooltipTrigger label={waiting ? nextThreadHint(name) : name} side="bottom" render={
+      <Button className="kb-onward" variant="outline" size="sm" aria-label={name} aria-disabled={!waiting} onClick={() => next?.open()} />
+    }>
+      <span className="kb-onward-word">Next</span>
+      {waiting > 0 && <span><span className="kb-onward-word">· </span>{waiting > 99 ? "99+" : waiting}</span>}
+      <ArrowRight aria-hidden />
+    </SharedTooltipTrigger>
   );
 }

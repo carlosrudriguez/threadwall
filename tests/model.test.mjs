@@ -9,7 +9,7 @@ import { recordBuild, sourceDigest, verify } from "../scripts/verify.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  accept, ahead, arrange, column, decode, defaults, duration, effectiveProject, markerAfter, matches, moveLabel, nextReview, enqueue, follow, followUnread, land, move, moveFor, suggestProject,
+  accept, ahead, arrange, column, dayBefore, decode, defaults, duration, effectiveProject, markerAfter, matches, moveLabel, nextReview, outstanding, enqueue, follow, followUnread, land, limitReset, move, moveFor, resetText, sameGroup, section, sleepers, suggestProject,
 } from "../src/model.ts";
 
 const a = { id: "m1:1", title: "Design", projectId: "m1:A", project: "Cafe", status: "Read", lane: "done", updated: 1,
@@ -305,6 +305,62 @@ test("durations never invent negative or invalid times", () => {
   assert.deepEqual([0, 59, 60, 3682, 90000, -1, NaN].map(s => duration(10, 10 + s * 1000)),
     ["0s", "59s", "1m 0s", "1h 1m", "1d 1h", "", ""]);
 });
+test("a limit's reset counts only if T3 reports one later than the stop", () => {
+  const stop = "2027-01-01T10:00:00.000Z";
+  assert.equal(limitReset("2027-01-01T10:42:00.000Z", stop), Date.parse("2027-01-01T10:42:00.000Z"));
+  for (const reset of [null, undefined, "", "soon", stop, "2027-01-01T09:59:59.000Z"]) assert.equal(limitReset(reset, stop), undefined);
+  for (const unknown of [null, undefined, "earlier"]) assert.equal(limitReset("2027-01-01T10:42:00.000Z", unknown), undefined);
+});
+test("a reset counts down, then says only that its time has passed", () => {
+  assert.deepEqual([2530, 1, 0, -60].map(s => resetText(1e6 + s * 1000, 1e6)),
+    ["Resets in 42m 10s", "Resets in 1s", "Reset time passed", "Reset time passed"]);
+});
+test("a limited card says Resumes only when T3 will resume it", () => {
+  assert.equal(resetText(1e6 + 2530000, 1e6, true), "Resumes in 42m 10s");
+  assert.equal(resetText(1e6, 1e6, true), "Reset time passed");
+});
+test("Review keeps Needs you, New and Seen apart in every order, with projects inside them", () => {
+  const seen = { ...ran, updated: 99, pinned: true };
+  const fresh = { ...open(b), title: "Zebra", unread: true, updated: 50 };
+  const woken = { ...ran, id: "woken", title: "Yak", wokeAt: "2026-12-01T09:00:00.000Z", updated: 40 };
+  const rows = [seen, woken, fresh, { ...c, title: "Zulu" }];
+  const parts = view => arrange(rows, view).review.map(card => section(card, "review", view));
+  for (const sort of ["recent", "oldest", "title", "manual"]) for (const byProject of [true, false]) {
+    assert.deepEqual(parts({ ...defaults, sort, byProject }), ["needs", "fresh", "fresh", "seen"]);
+  }
+  // Turned off, each order is what it was before there were sections.
+  const off = { ...defaults, sections: false, sort: "title" };
+  assert.deepEqual(parts(off), [null, null, null, null]);
+  assert.deepEqual(arrange(rows, off).review.map(x => x.title), ["Design", "Yak", "Zebra", "Zulu"]);
+  // No other column has sections, and no order crosses one.
+  assert.equal(section(fresh, "todo", defaults), null);
+  assert.equal(sameGroup(seen, woken, "review", defaults), false);
+  assert.equal(sameGroup(seen, woken, "todo", defaults), true);
+  assert.equal(move(rows, defaults, seen.id, "review", woken.id), defaults);
+  assert.deepEqual(move(rows, defaults, woken.id, "review", fresh.id).order, [woken.id, fresh.id]);
+});
+test("snoozed threads are listed by wake time, within the project and search", () => {
+  const nap = (id, snoozedUntil, more) => ({ ...ran, id, snoozedUntil, ...more });
+  const rows = [nap("never", "9999-12-31T00:00:00.000Z"), nap("late", "2027-01-02T09:00:00.000Z", { projectId: "m2:A" }),
+    nap("soon", "2027-01-01T09:00:00.000Z", { keywords: "Snoozed" }), ran];
+  const ids = (view, query) => sleepers(rows, { ...defaults, ...view }, query).map(card => card.id);
+  assert.deepEqual(ids({ sort: "title", byProject: true }), ["soon", "late", "never"]);
+  assert.deepEqual(ids({ project: "m2:A" }), ["late"]);
+  assert.deepEqual(ids({}, "snoozed design"), ["soon"]);
+  assert.deepEqual(ids({ snoozed: false }), []);
+});
+test("a wake time names its day unless that is today", () => {
+  const at = (day, hour = 9) => new Date(2027, 0, day, hour).getTime();
+  const weekday = new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(at(7));
+  const date = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" }).format(at(8));
+  assert.deepEqual([at(1, 23), at(2, 0), at(7), at(8)].map(time => dayBefore(time, at(1, 22))), ["", "tomorrow ", weekday + " ", date + " "]);
+});
+test("the parts of the board are on until turned off, also in a view saved before they existed", () => {
+  const parts = value => { const { sections, snoozed, usage, foldSeen, foldSnoozed } = decode(value); return [sections, snoozed, usage, foldSeen, foldSnoozed]; };
+  assert.deepEqual(parts('{"sort":"title"}'), [true, true, true, false, false]);
+  const off = { ...defaults, sections: false, snoozed: false, usage: false, foldSeen: true, foldSnoozed: true };
+  assert.deepEqual(parts(JSON.stringify(off)), [false, false, false, true, true]);
+});
 test("review navigation prioritises requests and wraps, skipping read cards", () => {
   const unread = { ...open(b), unread: true };
   const list = [open(a), unread, c];
@@ -319,6 +375,35 @@ test("review navigation prioritises requests and wraps, skipping read cards", ()
   assert.equal(matches({ ...c, asks: "input" }, "question"), true);
   assert.equal(matches({ ...c, failed: true }, "failed"), true);
   assert.equal(moveLabel("board", "done", "done"), "Restore to Settled");
+});
+test("the next thread from a conversation carries on the board's cycle without offering the open one", () => {
+  const unread = { ...open(b), unread: true };
+  const woken = { ...open(d), id: "woken", wokeAt: "2026-12-01T09:00:00.000Z" };
+  const list = [unread, c, open(a), woken];
+  assert.deepEqual(outstanding(list).map(x => x.id), [b.id, c.id, "woken"]);
+  assert.deepEqual(outstanding(list, c.id).map(x => x.id), [b.id, "woken"]);
+  // The board opened the request. The conversation goes on to what is left, and the board then ends the same cycle.
+  const visited = new Set();
+  assert.equal(nextReview(list, visited), c);
+  assert.equal(nextReview(list, visited, c.id), unread);
+  assert.equal(nextReview(list, visited), woken);
+  // A new cycle starts with the most urgent thread, except the open one.
+  assert.equal(nextReview(list, visited, woken.id), c);
+  assert.equal(nextReview(list, visited, c.id), unread);
+});
+test("a request opened from its card or the sidebar does not come round again in the same cycle", () => {
+  const second = { ...c, id: "second" };
+  const visited = new Set();
+  assert.equal(nextReview([c, second], visited, c.id), second);
+  const late = { ...c, id: "late" };
+  assert.equal(nextReview([c, second, late], visited, second.id), late);
+});
+test("an open thread with nothing else waiting has no next one and keeps the cycle", () => {
+  const visited = new Set([c.id]);
+  assert.equal(nextReview([c, open(a)], visited, c.id), undefined);
+  assert.deepEqual([...visited], [c.id]);
+  const late = { ...c, id: "late" };
+  assert.equal(nextReview([c, late], visited), late);
 });
 test("group and quick filter moves leave other projects and hidden peers alone", () => {
   const view = decode(JSON.stringify({ byProject: true, foldTodo: true, foldDone: true }));
@@ -340,9 +425,9 @@ test("grouped settlements keep independent arrival times and mark only drawn pee
   const reordered = move(added, view, "1000", "done", "1100");
   assert.deepEqual(arrange(added, reordered).done.map(x => x.id), ["930", "800", "900", "1000", "1100"]);
   const page = Array.from({ length: 50 }, (_, i) => ({ ...a, id: String(i) }));
-  assert.equal(markerAfter(page, a, view, "51"), "49");
-  assert.equal(markerAfter(page, a, view, "45"), undefined);
-  assert.equal(markerAfter(page, b, view), undefined);
+  assert.equal(markerAfter(page, a, "done", view, "51"), "49");
+  assert.equal(markerAfter(page, a, "done", view, "45"), undefined);
+  assert.equal(markerAfter(page, b, "done", view), undefined);
 });
 test("un-settling keeps the destination after losing a search match", () => {
   const row = open(a);

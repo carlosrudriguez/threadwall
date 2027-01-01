@@ -12,6 +12,7 @@ import { join, resolve, sep } from "node:path";
 export const origin = "https://app.t3.codes";
 const mod = process.platform === "darwin" ? "Meta" : "Control";
 export const shortcut = mod + "+Alt+k";
+export const onwardKey = mod + "+Alt+j";
 export const paletteKey = mod + "+k";
 export const sidebarKey = mod + "+b";
 export const nextThreadKey = mod + "+Shift+]";
