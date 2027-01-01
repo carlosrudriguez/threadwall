@@ -96,7 +96,7 @@ When one thread starts and directs others, the map shows what each of them waits
 
 Choose **Orchestrator** in the prompt box of the thread that will direct the work, before you send a message. Its next message then carries a small **Route plan** chip, about 300 tokens long. The chip asks the agent to keep a list of its work in `.threadwall/` inside its working folder, with what each piece waits for and when it last went over the list. The chip goes with one message only, never with a command that starts with `/` or a message without text, such as an attachment alone. Threadwall sends nothing by itself and only reads that file.
 
-The card of that thread then shows an **Orchestrator** badge. To ask the agent again, turn the option off and on. Turning it off also takes away the badge, so to cancel only the request, choose **Cancel** on the map. Do the same if you cancel a queued message that carried the chip, because Threadwall counts it as given once it is queued. The choice is saved on this device. When you move the thread to another computer, the option goes with it and the agent is asked again with your next message.
+The card of that thread then shows an **Orchestrator** badge. To ask the agent again, turn the option off and on. Turning it off also takes away the badge, so to cancel only the request, choose **Cancel** on the map. If you cancel a queued message that carried the chip, turn the option off and on again, because Threadwall counts the chip as given once the message is queued. The choice is saved on this device. When you move the thread to another computer, the option goes with it and the agent is asked again with your next message.
 
 ### Read the map
 
@@ -116,9 +116,9 @@ Threads are always live, but what waits for what comes from the agent’s list. 
 
 ### When something is missing
 
-The map says so if the agent has written no plan yet, if its file has gone, as when T3 removes an idle worktree, if the file cannot be read or understood, if parts of it were left out, or if items wait for each other in a circle. Without a plan, it offers **Ask for a plan**. If the plan cannot be read, items wait in a circle, or two or more unfinished threads are missing from the plan, it offers **Ask for an update**. Either only adds the **Route plan** chip to your next message. Threadwall never sends it for you. Until you send that message, **Cancel** beside **Open thread** takes the chip back. The badge, the map and the plan stay. An agent that has no plan and was never asked for one needs the chip, so there you turn **Orchestrator** off instead.
+The map says so if the agent has written no plan yet, if its file has gone, as when T3 removes an idle worktree, if the file cannot be read or understood, if parts of it were left out, or if items wait for each other in a circle. Without a plan, it offers **Ask for a plan**. If the plan cannot be understood, items wait in a circle, or two or more unfinished threads are missing from the plan, it offers **Ask for an update**. If the option is off and there is no plan to show, it offers **Turn on Orchestrator** instead. Each only adds the **Route plan** chip to your next message. Threadwall never sends it for you. Until you send that message, **Cancel** beside **Open thread** takes the chip back. The badge, the map and the plan stay. A badge that came only with that request goes again. An agent that has no plan and was never asked for one needs the chip, so there you turn **Orchestrator** off instead.
 
-The map needs a connection to the computer that holds the plan. In T3 Code without Threadwall, the sent chip reads **Route plan** and looks unavailable, but the agent still receives it.
+The map needs a connection to the computer that holds the plan. A project filter narrows the columns, not the map. In a window too small for all of it, the page scrolls to the map. In T3 Code without Threadwall, the sent chip reads **Route plan** and looks unavailable, but the agent still receives it.
 
 ## Themes
 

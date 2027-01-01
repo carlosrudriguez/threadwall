@@ -19,15 +19,18 @@ import { readThreadwallEnabled, useThreadwallEnabled } from "./Integration";
 import { decode as decodeView, VIEW_KEY } from "./model";
 import { planPath, ROUTE_PLAN_KIND, routePlanPayload } from "./plan";
 
-/** `told` is set once a message with the Route plan chip has been sent. `again` says that one went before the next. */
-type Marked = { told: boolean; again?: true };
+/**
+ * `told` is set once a message with the Route plan chip has been sent. Until then, `again` says that one went before,
+ * and `added` that the map's request made the mark, so that cancelling takes it back.
+ */
+type Marked = { told: boolean; again?: true; added?: true };
 export type MapView = "areas" | "all";
 type Marks = Readonly<Record<string, Marked>>;
 /**
  * `view` is a choice made on the map, which a thread can have without being marked. `started` is set once the thread
  * was seen to have started others, as T3 stops listing them when they rest. Only `told` marks one.
  */
-type Entry = { told?: boolean; again?: true; view?: MapView; started?: true };
+type Entry = { told?: boolean; again?: true; added?: true; view?: MapView; started?: true };
 type Entries = Readonly<Record<string, Entry>>;
 
 const MARKS_KEY = "threadwall.orchestrators.v1";
@@ -42,6 +45,7 @@ function decode(value: string | null): Entries {
     if (typeof data !== "object" || data === null || Array.isArray(data)) return NONE;
     return Object.fromEntries(Object.entries(data).flatMap(([id, mark]) => typeof mark !== "object" || mark === null ? [] :
       [[id, { ...("told" in mark && { told: mark.told === true }), ...("again" in mark && mark.again === true && { again: true as const }),
+        ...("added" in mark && mark.added === true && { added: true as const }),
         ...("view" in mark && (mark.view === "areas" || mark.view === "all") && { view: mark.view }),
         ...("started" in mark && mark.started === true && { started: true as const }) }]]));
   } catch {
@@ -60,7 +64,7 @@ function readEntries() {
   if (stored !== text) {
     text = stored;
     entries = decode(stored);
-    marks = Object.fromEntries(Object.entries(entries).flatMap(([id, { told, again }]) => told === undefined ? [] : [[id, { told, ...(again && { again }) }]]));
+    marks = Object.fromEntries(Object.entries(entries).flatMap(([id, { told, again, added }]) => told === undefined ? [] : [[id, { told, ...(again && { again }), ...(added && { added }) }]]));
     starters = Object.keys(entries).filter(id => entries[id]!.started);
   }
   return entries;
@@ -100,7 +104,7 @@ export function followMoves(moves: ReadonlyMap<string, string>) {
   for (const [from, to] of moves) {
     const all = readEntries();
     if (!all[from]) continue;
-    const { told, again: _, ...kept } = all[from];
+    const { told, again: _, added: __, ...kept } = all[from];
     save([...others(from, to), [to, { ...(told !== undefined && { told: false }), ...kept, ...all[to] }]]);
   }
 }
@@ -129,7 +133,7 @@ export function useIsOrchestrator(id: string) {
 
 /** Turning it on again asks the agent again. Returns false when the device refuses. */
 const setOrchestrator = (id: string, on: boolean) => {
-  const { told: _, again: __, ...kept } = readEntries()[id] ?? {};
+  const { told: _, again: __, added: ___, ...kept } = readEntries()[id] ?? {};
   const next = others(id);
   if (on || Object.keys(kept).length) next.push([id, { ...kept, ...(on && { told: false }) }]);
   return save(next);
@@ -137,15 +141,19 @@ const setOrchestrator = (id: string, on: boolean) => {
 
 /** The Route plan goes with the thread's next message, even if it has been sent before. */
 export function askAgain(id: string) {
-  const { told, again, ...kept } = readEntries()[id] ?? {};
-  return save([...others(id), [id, { ...kept, told: false, ...((told || again) && { again: true }) }]]);
+  const { told, again, added, ...kept } = readEntries()[id] ?? {};
+  return save([...others(id), [id, { ...kept, told: false, ...(told || again ? { again: true } : (added || told === undefined) && { added: true }) }]]);
 }
 /** It counts as given, so the thread stays an orchestrator and its next message goes without the Route plan. */
 function markTold(id: string) {
-  const { again: _, ...kept } = readEntries()[id]!;
+  const { again: _, added: __, ...kept } = readEntries()[id]!;
   return save([...others(id), [id, { ...kept, told: true }]]);
 }
-export const cancelAsking = (id: string) => readMarks()[id]?.told !== false || markTold(id);
+/** Leaves the thread as it was before the request: an orchestrator, or one without the option. */
+export function cancelAsking(id: string) {
+  const mark = readMarks()[id];
+  return mark?.told !== false || (mark.added ? setOrchestrator(id, false) : markTold(id));
+}
 
 /** Remembers how the map shows one orchestrator, without marking it as one. */
 export const chooseMapView = (id: string, view: MapView) => save([...others(id), [id, { ...readEntries()[id], view }]]);

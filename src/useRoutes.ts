@@ -212,6 +212,8 @@ export function useOrchestrators(active: boolean): Orchestrator[] {
 type PlanFile = { problem: "none" | "broken" | "unreadable" | null; plan: Plan | null };
 const usePlans = create<Readonly<Record<string, PlanFile>>>()(() => ({}));
 const lastRead = new Map<string, number>();
+/** When each orchestrator last finished a turn, as T3's record of it goes when the next turn starts. */
+const useFinishes = create<Readonly<Record<string, number>>>()(() => ({}));
 
 /** A later read that fails keeps the plan from before, and so does one that finds no file, as T3 removes idle worktrees. */
 async function readPlan(id: string, { environmentId, threadId }: ScopedThreadRef, cwd: string) {
@@ -277,9 +279,10 @@ export function useRoute(orchestrator: Orchestrator | null, reading: boolean, mo
   const shell = useThreadShell(thread);
   const updated = shell?.updatedAt;
   // While it is at work again, its last finished turn still counts.
-  const [finished, setFinished] = useState<number>();
+  const before = useFinishes(state => id === null ? undefined : state[id]);
   const ended = shell?.latestRun?.completedAt ? Date.parse(shell.latestRun.completedAt) : undefined;
-  if (ended !== undefined && ended !== finished) setFinished(ended);
+  const finished = ended ?? before;
+  useEffect(() => { if (id && ended !== undefined) useFinishes.setState({ [id]: ended }); }, [id, ended]);
   const readable = online && !denied && folder !== null;
   useEffect(() => {
     if (!reading || !readable || !id || !thread) return;
@@ -310,7 +313,7 @@ export function useRoute(orchestrator: Orchestrator | null, reading: boolean, mo
   const states: Record<string, WorkState> = Object.create(null);
   /** By the id in the plan, as `states`. */
   const known = new Map<string, RouteThread>();
-  const parked: string[] = [];
+  const put: string[] = [];
   let complete = true;
   for (const { name, key, other } of places) {
     const shell = live.get(key);
@@ -320,7 +323,7 @@ export function useRoute(orchestrator: Orchestrator | null, reading: boolean, mo
       const place = over ? undefined : moved.get(key);
       const at = place ?? lane;
       states[name] = over ? "settled" : at === "running" ? "working" : at === "review" ? "review" : "todo";
-      if (place === "todo") parked.push(name);
+      if (place) put.push(name);
       known.set(name, { key, title: shell.title, snoozed: effectiveSnoozed(shell, { now }),
         status: place ? `Moved to ${titles[place]}` : lane === "review" && !urgent ? gt`Review` : status,
         ...(lane === "review" && urgent && { urgent }) });
@@ -333,7 +336,7 @@ export function useRoute(orchestrator: Orchestrator | null, reading: boolean, mo
   }
 
   // The graph is worked out again only when a state changes, not on every update of a thread.
-  const summary = JSON.stringify([states, parked]);
+  const summary = JSON.stringify([states, put]);
   const graph = useMemo(() => {
     if (!plan) return null;
     const [stateOf, aside] = JSON.parse(summary) as [Record<string, WorkState>, string[]];

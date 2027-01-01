@@ -105,9 +105,10 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
   const [prefs, setPrefs] = useState(loadView);
   const [filter, choose] = useState<Filter | null>(null);
   const [query, search] = useState("");
-  const { cards: live, layout, projects, project, open, create, history } = useThreadwall(prefs.project, query);
+  const { cards: live, elsewhere, layout, projects, project, open, create, history } = useThreadwall(prefs.project, query, prefs.layout === "map");
   // Typing in a conversation edits a draft on the hidden board. Let the keystroke paint first.
   const latest = useDeferredValue(live);
+  const others = useDeferredValue(elsewhere);
   const focus = useReturnFocus(shown, openId);
   const { board, leave, focusNext } = useCardFocus(shown, focus.last);
   const naming = useRename(shown, latest, focusNext);
@@ -155,11 +156,11 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
   const orchestrators = useOrchestrators(view.map);
   const boss = orchestrators.find(({ id }) => id === view.mapOf) ?? orchestrators[0];
   const mapped = view.layout === "map" ? boss : undefined;
-  // The map shows these where the user has put them. T3 alone decides what is settled.
-  const moved = useMemo(() => new Map(cards.flatMap(card => {
+  // The map shows these where the user has put them, whatever project the columns show. T3 alone decides what is settled.
+  const moved = useMemo(() => new Map([...cards, ...others].flatMap(card => {
     const lane = column(card, view);
-    return lane !== card.lane && !card.settled ? [[card.id, lane] as const] : [];
-  })), [cards, view]);
+    return lane !== card.lane && !card.settled && !card.snoozedUntil ? [[card.id, lane] as const] : [];
+  })), [cards, others, view]);
 
   // A narrow window shows the sidebar as a sheet above the page, which must not cover the board.
   useLayoutEffect(() => { if (shown) setOpenMobile(false); }, [shown]);

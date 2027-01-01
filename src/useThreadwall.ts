@@ -237,7 +237,8 @@ function activity(thread: EnvironmentThreadShell, lane: Card["lane"], asks: Card
   return { started: !nativeClock && (current || finished !== undefined) ? started : undefined, finished, requested, progress, progressLabel };
 }
 
-export function useThreadwall(projectFilter: string, query: string) {
+/** With `everywhere`, `elsewhere` holds the threads of other projects that the filter leaves out of `cards`. */
+export function useThreadwall(projectFilter: string, query: string, everywhere: boolean) {
   const gt = useGT();
   const router = useRouter();
   const newThread = useHandleNewThread();
@@ -290,14 +291,13 @@ export function useThreadwall(projectFilter: string, query: string) {
   const projectKeys = new Set(projectNames.keys());
   const project = effectiveProject(new Set(creatable.map(p => p.id)), projectFilter);
   const scope = project ? new Set([project]) : projectKeys;
-  const threads = filterVisibleThreadListThreads(shells, {
-    scopedProjectKeys: scope,
-    delegatedUnderParent,
-  });
+  const visible = (scopedProjectKeys: Set<string>) => filterVisibleThreadListThreads(shells, { scopedProjectKeys, delegatedUnderParent });
+  const threads = visible(scope);
 
   const history = useHistory(threads, scope, project, query);
   const cards: BoardCard[] = [];
-  for (const shell of threads) {
+  const elsewhere: BoardCard[] = [];
+  for (const shell of everywhere && project ? visible(projectKeys) : threads) {
     if (shell.deletedAt != null) continue;
     const snoozedUntil = effectiveSnoozed(shell, { now }) ? shell.snoozedUntil : null;
     const id = scopedThreadKey(scopeThreadRef(shell.environmentId, shell.id));
@@ -322,7 +322,7 @@ export function useThreadwall(projectFilter: string, query: string) {
     const row = rowProject(thread.environmentId, thread.projectId);
     const usage = providerFor(thread.environmentId, instance, thread.modelSelection.model);
     const environmentLabel = usage.label;
-    cards.push({
+    (scope.has(projectId) ? cards : elsewhere).push({
       id,
       title: thread.title.trim() || gt`New thread`,
       projectId,
@@ -419,5 +419,5 @@ export function useThreadwall(projectFilter: string, query: string) {
     if (ref) void newThread.handleNewThread(ref);
   }
 
-  return { cards, layout, projects: creatable, project, open, create, history };
+  return { cards, elsewhere, layout, projects: creatable, project, open, create, history };
 }

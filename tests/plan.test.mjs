@@ -32,7 +32,11 @@ test("limits what a plan can hold", () => {
 test("survives values of the wrong type and links listed twice", () => {
   const plan = parsePlan(JSON.stringify({ version: 1, items: [null, 7, "a", { id: 3, title: "Number" },
     { id: "a", title: "A", after: "b", thread: 4, area: null }, { id: "b", title: "B", after: ["a", "a", null], minutes: 20 }] }));
-  assert.deepEqual(plan.items, [{ id: "a", title: "A", after: [] }, { id: "b", title: "B", after: ["a"], minutes: 20 }]);
+  // A link on its own is a list of one. Lost, it would make blocked work look ready.
+  assert.deepEqual(plan.items, [{ id: "a", title: "A", after: ["b"] }, { id: "b", title: "B", after: ["a"], minutes: 20 }]);
+  assert.equal(plan.ignored, 5);
+  const odd = after => { const { items, ignored } = parsePlan(JSON.stringify({ version: 1, items: [{ id: "a", title: "A" }, { id: "b", title: "B", after }] })); return [items[1].after, ignored]; };
+  assert.deepEqual([undefined, null, "", "a", "a, c", 7, { id: "a" }].map(odd), [[[], 0], [[], 0], [[], 0], [["a"], 0], [[], 1], [[], 1], [[], 1]]);
 });
 test("keeps a done mark only when it is exactly true", () => {
   const plan = parsePlan(JSON.stringify({ version: 1, items: [{ id: "a", title: "A", done: true }, { id: "b", title: "B", done: "yes" },

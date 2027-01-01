@@ -46,6 +46,8 @@ test("says what can start now and what started early", () => {
 test("what waits for the user starts with requests, then with what holds up the most", () => {
   const g = buildRoute([w("read", [], "review"), w("held", [], "review"), w("next", ["held"]), w("asks", [], "review"), w("away", [], "unknown")]);
   assert.deepEqual(advice(g).waiting, ["held", "read", "asks"]);
+  // What is snoozed is put aside, whether it has run or not.
+  assert.deepEqual(advice(buildRoute([w("now"), w("later")]), id => id === "later" ? "apart" : "").ready, ["now"]);
   assert.deepEqual(advice(g, id => id === "asks" ? "asks" : id === "read" ? "apart" : "").waiting, ["asks", "held"]);
 });
 test("a thread put back in To do is not waiting for the user, not new work, and still holds up the rest", () => {
@@ -55,10 +57,16 @@ test("a thread put back in To do is not waiting for the user, not new work, and 
   const { ready, waiting, parked } = advice(g);
   assert.deepEqual([ready, waiting, parked], [[], ["other"], ["inventory", "part"]]);
   // Only the part of a shared thread whose turn it is was put aside. Settled work is over wherever its card lies.
-  assert.deepEqual([...g.open.values()].map(({ id, ready, parked }) => [id, ready, !!parked]),
+  assert.deepEqual([...g.open.values()].map(({ id, ready, moved }) => [id, ready, !!moved]),
     [["inventory", false, true], ["other", false, false], ["part", false, true], ["readme", false, false], ["next", false, false]].toSorted((a, b) => [...g.open.keys()].indexOf(a[0]) - [...g.open.keys()].indexOf(b[0])));
   assert.deepEqual([g.settled.map(item => item.id), g.open.get("readme").waits], [["set"], ["inventory"]]);
   assert.deepEqual(advice(g, id => id === "part" ? "apart" : "").parked, ["inventory"]);
+});
+test("a thread that never ran has not started early when the user puts it in Review", () => {
+  const items = [{ id: "a", title: "A", thread: "t", after: [] }, { id: "b", title: "B", thread: "u", after: ["a"] }];
+  const b = moved => buildRoute(joinWork(items, name => name === "t" ? "working" : "review", name => moved && name === "u")).open.get("b");
+  assert.deepEqual([b(false).early, b(true).early, b(true).moved], [true, false, true]);
+  assert.deepEqual(advice(buildRoute([b(true)])), { ready: [], waiting: ["b"], parked: [] });
 });
 test("nothing has started early when nobody knows about the one before", () => {
   const early = state => buildRoute([w("a", [], state), w("b", ["a"], "working")]).open.get("b").early;

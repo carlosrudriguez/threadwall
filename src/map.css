@@ -9,6 +9,8 @@
     flex-direction: column;
     flex: 1 1 0;
     min-height: 0;
+    /* Only in a window too small for the map's own least height. */
+    overflow: hidden auto;
     padding: var(--kb-unit) var(--kb-gutter) 0;
     font-size: var(--kb-size);
     line-height: 1.35;
@@ -60,8 +62,8 @@
     .kb-map-read p { flex-basis: 100%; height: 3lh; }
   }
   .kb-map-find { font-weight: 600; text-align: start; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
-  /* The only part that scrolls, both ways, so the headings and both scrollbars stay within reach. */
-  .kb-map-body { flex: 1 1 0; min-height: 0; overflow: auto; padding-block-end: var(--kb-gutter); }
+  /* The part that scrolls, both ways, so the headings and both scrollbars stay within reach. */
+  .kb-map-body { flex: 1 0 var(--kb-min); overflow: auto; padding-block-end: var(--kb-gutter); }
   .kb-map-body::-webkit-scrollbar { height: var(--app-scrollbar-width); }
   .kb-map-body::-webkit-scrollbar-corner { background: transparent; }
   .kb-map-body:focus-visible { outline: var(--kb-ring); outline-offset: -2px; }

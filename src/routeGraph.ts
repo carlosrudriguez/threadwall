@@ -6,8 +6,11 @@ import type { PlanItem } from "./plan";
 
 /** `unknown` is a thread that could not be looked up, which may well exist. */
 export type WorkState = "settled" | "working" | "review" | "todo" | "missing" | "unknown";
-/** `parked` is a finished thread that the user has moved back to To do. Only settling it would end it. */
-export type Work = PlanItem & { state: WorkState; parked?: true };
+/**
+ * `moved` is a thread that the user has put in the other column: a finished one in To do, which only settling would
+ * end, or one that never ran in Review.
+ */
+export type Work = PlanItem & { state: WorkState; moved?: true };
 export type RouteNode = Work & {
   /** Column on the map. 0 waits for nothing unfinished. */
   step: number;
@@ -44,7 +47,7 @@ const AREA_LIMIT = 60;
  * Gives each item its state. A thread of its own always decides. Items that share a thread, or have none, can only
  * be finished by the plan's word, and a shared thread is at work only on those that wait for nothing.
  */
-export function joinWork(items: PlanItem[], stateOf: (thread: string) => WorkState, isParked: (thread: string) => boolean = () => false): Work[] {
+export function joinWork(items: PlanItem[], stateOf: (thread: string) => WorkState, isMoved: (thread: string) => boolean = () => false): Work[] {
   const uses = new Map<string, number>();
   for (const { thread } of items) if (thread) uses.set(thread, (uses.get(thread) ?? 0) + 1);
   const shared = (item: PlanItem) => !!item.thread && uses.get(item.thread)! > 1;
@@ -56,7 +59,7 @@ export function joinWork(items: PlanItem[], stateOf: (thread: string) => WorkSta
     const state = live(item);
     const held = shared(item) && state !== "missing" && state !== "unknown" && item.after.some(id => !finished.has(id));
     if (held) return { ...item, state: "todo" };
-    return { ...item, state, ...(state === "todo" && item.thread && isParked(item.thread) && { parked: true }) };
+    return { ...item, state, ...(item.thread && isMoved(item.thread) && { moved: true }) };
   });
 }
 
@@ -170,8 +173,8 @@ export function buildRoute(work: Work[]): RouteGraph {
     const item = byId.get(id)!;
     made.set(id, { ...item, waits: waits.get(id)!, links: links.get(id)!, before: [...before.get(id)!], holds: holds.get(id)!,
       step: links.get(id)!.reduce((most, earlier) => Math.max(most, made.get(earlier)!.step + 1), 0),
-      ready: item.state === "todo" && !item.parked && !waits.get(id)!.length,
-      early: (item.state === "working" || item.state === "review")
+      ready: item.state === "todo" && !item.moved && !waits.get(id)!.length,
+      early: (item.state === "working" || item.state === "review" && !item.moved)
         && waits.get(id)!.some(earlier => !["missing", "unknown"].includes(byId.get(earlier)!.state)), critical: false });
   }
   const loose = unfinished.filter(({ id }) => !before.get(id)!.size && !holds.get(id)!.length).map(item => item.id);
@@ -201,6 +204,6 @@ export function advice({ open }: RouteGraph, callOf: (id: string) => "asks" | "a
   const nodes = [...open.values()];
   const waiting = nodes.filter(node => node.state === "review" && callOf(node.id) !== "apart")
     .toSorted((a, b) => Number(callOf(b.id) === "asks") - Number(callOf(a.id) === "asks") || b.holds.length - a.holds.length);
-  const parked = nodes.filter(node => node.parked && callOf(node.id) !== "apart").toSorted((a, b) => b.holds.length - a.holds.length);
-  return { ready: nodes.filter(node => node.ready).map(node => node.id), waiting: waiting.map(node => node.id), parked: parked.map(node => node.id) };
+  const parked = nodes.filter(node => node.state === "todo" && node.moved && callOf(node.id) !== "apart").toSorted((a, b) => b.holds.length - a.holds.length);
+  return { ready: nodes.filter(node => node.ready && callOf(node.id) !== "apart").map(node => node.id), waiting: waiting.map(node => node.id), parked: parked.map(node => node.id) };
 }

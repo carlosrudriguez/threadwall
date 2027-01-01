@@ -77,7 +77,8 @@ export function parsePlan(text: string, now = Date.now()): Plan | null {
     if (area) item.area = area;
     if (typeof value.minutes === "number" && Number.isFinite(value.minutes) && value.minutes > 0) item.minutes = value.minutes;
     else if (value.minutes !== undefined) ignored++;
-    entries.push({ item, after: Array.isArray(value.after) ? value.after : [] });
+    // A single link outside a list still counts. Without it, blocked work would look ready.
+    entries.push({ item, after: Array.isArray(value.after) ? value.after : value.after ? [value.after] : [] });
   }
   // Links can point forwards, so they wait until every id is known.
   for (const { item, after } of entries) for (const value of after) {

@@ -108,7 +108,7 @@ function wordsFor({ ids, guest }: MapCard, graph: RouteGraph, threads: Threads) 
   const status = new Set(ids.map(id => threads.get(id)?.status)).size > 1 ? "Working" : thread?.status ?? "";
   const waits = unique(ids.flatMap(id => graph.open.get(id)!.waits)).length;
   const holds = unique(ids.flatMap(id => graph.open.get(id)!.holds)).length;
-  const state = node.state !== "todo" || node.parked ? status + (node.early ? " · started early" : "")
+  const state = node.state !== "todo" || node.moved ? status + (node.early ? " · started early" : "")
     : (node.ready ? thread?.key ? "Ready to start" : "Ready" : `Waits for ${waits}`) + (thread?.key ? "" : " · no thread");
   return { node, waits, holds, name: guest && stack ? `${node.area}: ${counting(ids, threads)}` : thread?.title ?? node.title,
     more: stack && !guest ? ` + ${ids.length - 1} more` : "", state: state + (thread?.snoozed ? " · snoozed" : "") + (guest && !stack ? " · " + node.area : "") };
@@ -127,7 +127,7 @@ function RouteCard({ card, graph, threads, chain, pick, open, placed }: CardProp
   const lit = picked || ids.some(id => chain?.up.has(id) || chain?.down.has(id));
   // The name of several threads from another area already counts them as threads.
   const kind = keys.length > 1 ? card.guest && keys.length === ids.length ? "" : "threads" : keys.length > 0 && "thread";
-  const label = [name + more, kind, state, node.critical && "on the critical route", node.state !== "todo" && waits > 0 && `waits for ${waits}`,
+  const label = [name + more, kind, state, node.critical && "on the critical route", (node.state !== "todo" || node.moved) && waits > 0 && `waits for ${waits}`,
     holds > 0 && `holds up ${holds}`].filter(Boolean).join(", ");
   return (
     <button type="button" className="kb-map-card" aria-pressed={picked} aria-label={label} title={[...ids.map(id => threads.get(id)?.title), state].join("\n")}
@@ -236,7 +236,7 @@ function Notices({ orchestrator, route, open }: { orchestrator: Orchestrator; ro
   const pending = mark?.told === false;
   // Without a plan, an agent that was never asked still needs the instructions.
   const spare = mark?.again || !!graph || problem === "broken";
-  const lacking = problem !== "none" && graph && unplanned.length > 1 && !working;
+  const lacking = problem !== "none" && graph && unplanned.length > 1;
   const wrong = problem === "loading" ? graph ? null : "Reading the plan…"
     : problem === "broken" ? graph ? "The newest plan could not be understood, so this shows the last good one."
       : "The plan file could not be understood. Ask the orchestrator to fix it."
@@ -263,7 +263,7 @@ function Notices({ orchestrator, route, open }: { orchestrator: Orchestrator; ro
   const old = problem === null && !!graph?.open.size && age;
   const date = useUpdated(route.updated);
   return <div className="kb-map-notices" role="status">
-    {wrong && <p>{wrong} {may && marked && (problem === "none" || problem === "broken") && ask(graph || problem === "broken" ? "Ask for an update" : "Ask for a plan")}</p>}
+    {wrong && <p>{wrong} {may && (problem === "none" || problem === "broken") && ask(!marked ? "Turn on Orchestrator" : graph || problem === "broken" ? "Ask for an update" : "Ask for a plan")}</p>}
     {problem === "none" && !graph && !marked && <p>This thread is organising others. Turn on Orchestrator to see how they depend on each other. {ask("Turn on Orchestrator")}</p>}
     {ignored > 0 && graph && <p>{ignored} {ignored > 1 ? "parts" : "part"} of the plan could not be used.</p>}
     {old && <p>{old === "behind" ? `The orchestrator has finished more work since it updated this plan at ${date}, so it may be out of date.`
@@ -311,9 +311,9 @@ export function RouteMap({ orchestrator, shown, moved, open }: {
     if (!chooseMapView(orchestrator.id, view)) sayRefused("Could not keep this view");
   };
   // Only what sets one card apart from another lays the map out again, and not every update of a thread.
-  const words = JSON.stringify([...graph?.open.values() ?? []].flatMap(({ id, state, parked }) => {
+  const words = JSON.stringify([...graph?.open.values() ?? []].flatMap(({ id, state, moved }) => {
     const { status, snoozed } = threads.get(id)!;
-    return state === "review" || parked || snoozed ? [[id, (state === "review" || parked ? status : "") + (snoozed ? " · snoozed" : "")]] : [];
+    return state === "review" || moved || snoozed ? [[id, (state === "review" || moved ? status : "") + (snoozed ? " · snoozed" : "")]] : [];
   }));
   const layout = useMemo(() => {
     const own = new Map(JSON.parse(words) as [string, string][]);
