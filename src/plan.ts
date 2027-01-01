@@ -1,0 +1,72 @@
+/**
+ * The route plan: a small file an orchestrator keeps about its threads.
+ * Names the file, holds the instructions sent to the agent, and reads what
+ * the agent wrote without trusting it. Imports nothing, so Node can test it.
+ */
+/** `done` is only for an item without a thread of its own. Otherwise T3's thread says whether it is finished. */
+export type PlanItem = { id: string; title: string; thread?: string; done?: true; area?: string; after: string[]; minutes?: number };
+export type Plan = { items: PlanItem[]; ignored: number };
+
+/** The kind of message context that carries the instructions. T3 passes unknown kinds on to the agent. */
+export const ROUTE_PLAN_KIND = "route-plan";
+
+const MOST_ITEMS = 1000;
+const LONGEST_TITLE = 160;
+const LONGEST_AREA = 40;
+
+/** Relative to the agent's working folder. Thread ids contain characters that Windows refuses in a name. */
+export const planPath = (threadId: string) =>
+  `.threadwall/${threadId.replace(/[^A-Za-z0-9_-]+/g, "-")}.json`;
+
+/** What the agent reads. Every word costs tokens, and the wording decides whether the map works. */
+export const routePlanPayload = (path: string): { purpose: string; file: string; rules: string[]; example: object } => ({
+  purpose: "You may act as an orchestrator. If your work needs two or more T3 threads, even if most of them start later, keep a plan in this file so Threadwall can draw it.",
+  file: path,
+  rules: [
+    "If .threadwall/.gitignore is missing, create it with a single line: *",
+    "Write the file before you start the first thread. List every piece of work, including work on hold. Add each thread id once its thread exists.",
+    "after holds the ids of the items that must finish first. Leave it empty when nothing must.",
+    "area and minutes are optional. Use 3 to 10 areas in a large project. Only add minutes you can justify.",
+    "Update the file when you start a thread or the plan changes. If an item has no thread of its own, such as a decision or one of several items in the same thread, set done to true once it is finished. Record no other progress.",
+  ],
+  example: { version: 1, items: [{ id: "beta", title: "Beta build", thread: "thread id", area: "Release", after: ["map-tiles"], minutes: 50 }] },
+});
+
+const record = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** One line of text, or nothing. Cut by character, so an emoji never breaks in two. */
+const line = (value: unknown, longest = Infinity) =>
+  typeof value === "string" ? [...value.replace(/\s+/g, " ").trim()].slice(0, longest).join("") : "";
+
+/** Reads what the agent wrote. Null means the file is not a plan, which is different from an empty one. */
+export function parsePlan(text: string): Plan | null {
+  let data: unknown;
+  try { data = JSON.parse(text); } catch { return null; }
+  if (!record(data) || data.version !== 1 || !Array.isArray(data.items)) return null;
+
+  const entries: { item: PlanItem; after: unknown[] }[] = [];
+  const ids = new Set<string>();
+  let ignored = Math.max(0, data.items.length - MOST_ITEMS);
+  for (const value of data.items.slice(0, MOST_ITEMS)) {
+    const id = record(value) ? line(value.id) : "";
+    const title = record(value) ? line(value.title, LONGEST_TITLE) : "";
+    if (!record(value) || !id || !title || ids.has(id)) { ignored++; continue; }
+    ids.add(id);
+    const item: PlanItem = { id, title, after: [] };
+    const thread = line(value.thread), area = line(value.area, LONGEST_AREA);
+    if (thread) item.thread = thread;
+    if (value.done === true) item.done = true;
+    if (area) item.area = area;
+    if (typeof value.minutes === "number" && Number.isFinite(value.minutes) && value.minutes > 0) item.minutes = value.minutes;
+    else if (value.minutes !== undefined) ignored++;
+    entries.push({ item, after: Array.isArray(value.after) ? value.after : [] });
+  }
+  // Links can point forwards, so they wait until every id is known.
+  for (const { item, after } of entries) for (const value of after) {
+    const id = line(value);
+    if (!ids.has(id) || id === item.id) ignored++;
+    else if (!item.after.includes(id)) item.after.push(id);
+  }
+  return { items: entries.map(entry => entry.item), ignored };
+}

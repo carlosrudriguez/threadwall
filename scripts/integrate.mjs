@@ -276,6 +276,94 @@ export type ThreadwallRowPieces = {
       "      <ThreadwallFilters />\n",
     ),
   ],
+  // The Orchestrator option. T3 hides and shrinks these blocks from the end, so its own stays last.
+  "components/chat/ComposerControlsBar.tsx": [
+    after(
+      'import { resolveComposerControlsOwnership } from "./composerControlsOwnership";\n',
+      'import { OrchestratorToggle } from "../../threadwall/OrchestratorToggle";\nimport { useOrchestratorOffered } from "../../threadwall/orchestrators";\n',
+    ),
+    {
+      find: "  const restingBlockDefs = showModeBlock\n    ? [\n",
+      replace: `  const orchestratorOffered = useOrchestratorOffered();
+  const orchestratorBlocks = orchestratorOffered
+    ? [
+        {
+          id: "orchestrator",
+          content: (
+            <OrchestratorToggle
+              draftId={draftId}
+              threadRef={routeThreadRef}
+              size={controlSize}
+              multiple={multipleModelSelections !== null}
+            />
+          ),
+        },
+      ]
+    : [];
+  const modeBlocks = showModeBlock
+    ? [
+`,
+    },
+    before(
+      "  // Its own element, so typing (which rebuilds the controls around it) leaves it cached.\n",
+      "  const restingBlockDefs = [...orchestratorBlocks, ...modeBlocks];\n",
+    ),
+  ],
+  // Its instructions go with the next message, and count as given once the server has that.
+  "components/chat/useComposerSend.ts": [
+    after(
+      'import { useOrchestrationCommand } from "../../state/use-orchestration-command";\n',
+      'import { routePlanFor, routePlanSent, withRoutePlan } from "../../threadwall/orchestrators";\n',
+    ),
+    {
+      find: `    const buildOutgoingMessageContext = (attachmentIds: ReadonlyArray<string>) =>
+      buildMessageContext({
+`,
+      replace: `    const promptBox = { draftId, threadRef: scopeThreadRef(environmentId, threadIdForSend) };
+    // T3 refuses feedback on an approval that carries context, so the plan waits for the next message.
+    const routePlan =
+      approvalFeedbackTarget !== undefined
+        ? null
+        : routePlanFor({
+            ...promptBox,
+            text: messageTextForSend,
+            multiple: multipleModelSelections !== null,
+          });
+    const buildOutgoingMessageContext = (attachmentIds: ReadonlyArray<string>) =>
+      withRoutePlan(buildMessageContext({
+`,
+    },
+    {
+      find: `          attachmentId: attachmentIds[index] ?? attachment.id,
+        })),
+      });
+    const outgoingMessageContext`,
+      replace: `          attachmentId: attachmentIds[index] ?? attachment.id,
+        })),
+      }), routePlan);
+    const outgoingMessageContext`,
+    },
+    {
+      find: `      effort: ctxSelectedPromptEffort,
+      text: messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
+`,
+      replace: `      effort: ctxSelectedPromptEffort,
+      text: (messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT) + (routePlan?.text ?? ""),
+`,
+    },
+    after("        turnStartSucceeded = true;\n", "        routePlanSent(routePlan, promptBox);\n"),
+  ],
+  // T3 would call a kind it does not know unavailable.
+  "components/chat/UserMessageContextChips.tsx": [
+    before(
+      'import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "../ui/popover";\n',
+      'import { RoutePlanChip } from "../../threadwall/OrchestratorToggle";\nimport { ROUTE_PLAN_KIND } from "../../threadwall/plan";\n',
+    ),
+    before(
+      "  return userMessageContextPresentationRegistry.render(props.reference.kind, props.record, {\n",
+      "  if (props.reference.kind === ROUTE_PLAN_KIND) return <RoutePlanChip label={props.reference.label} />;\n",
+    ),
+  ],
   // Threadwall's page in Settings, after Appearance. Everything on it belongs to this device.
   "components/settings/SettingsSidebarNav.tsx": [
     after(
@@ -318,6 +406,12 @@ export type ThreadwallRowPieces = {
     title: msg("Provider usage"),
     to: "/settings/threadwall",
     searchTerms: [msg("threadwall board rings limits allowance remaining show hide")],
+  },
+  {
+    id: "threadwall-map",
+    title: msg("Route map"),
+    to: "/settings/threadwall",
+    searchTerms: [msg("threadwall board orchestrator threads dependencies critical route plan show hide")],
   },
 `,
     ),

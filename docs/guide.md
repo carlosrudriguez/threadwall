@@ -18,13 +18,14 @@ The keys leave terminals, previews, dialogs, open menus such as the model picker
 
 ## Settings
 
-**Settings → Threadwall** holds that switch and three parts of the board. All are on at first. Turn off what you don’t want:
+**Settings → Threadwall** holds that switch and four parts of the board. All are on at first. Turn off what you don’t want:
 
 | Switch | Off |
 | --- | --- |
 | **Review sections** | Review is one list again, in the same order |
 | **Snoozed threads** | Snoozed threads appear only in T3’s own sidebar |
 | **Provider usage** | The rings beside **New thread** are hidden |
+| **Route map** | The map, the **Orchestrator** option in the prompt box and the badge on its card are hidden |
 
 Changes apply at once and are saved on this device. If one cannot be saved, the page says so and the switch stays as it was.
 
@@ -87,6 +88,32 @@ Hover over a ring, focus it with **Tab**, or tap it to see the individual allowa
 - New activity supersedes manual placement. Reading an outcome, settling and un-settling, renaming or changing language keeps your placement. T3 supplies creation time for drafts, so the board tracks subsequent draft edits in the current session without storing their contents. Use **View → Restore automatic placement** to clear custom order and placements. It settles and un-settles nothing. Manual order keeps urgent requests ahead of ordinary review items. New requests appear ahead of already ordered peers. The menu moves cards within their priority group and returns keyboard focus to the card. Reordering a filtered list preserves the order of hidden cards.
 - Use **Show more** to expand a long list, Snoozed included, then **Load older threads** in Settled for additional settled history where available. Archived conversations stay in T3’s own views. Subagents grouped under a parent stay with their parent.
 
+## Route map
+
+When one thread starts and directs others, the map shows what each of them waits for. The longest chain of unfinished work, the critical route, is the straight first row.
+
+### Turn on Orchestrator
+
+Choose **Orchestrator** in the prompt box of the thread that will direct the work, before you send a message. Its next message then carries a small **Route plan** chip, about 250 tokens long. The chip asks the agent to keep a list of its work in `.threadwall/` inside its working folder, with what each piece waits for. The chip goes with one message only, never with a command that starts with `/`. Threadwall sends nothing by itself and only reads that file.
+
+The card of that thread then shows an **Orchestrator** badge. To ask the agent again, turn the option off and on. The choice is saved on this device.
+
+### Read the map
+
+- **Map** appears beside **Next thread** once there is an orchestrator: a thread with the option on, or one that has started at least two others. **Columns** brings the board back with its search, filters and scroll position. Your choice is remembered.
+- The menu at the top left switches between orchestrators. Unfinished ones come first.
+- Columns go from **Now**, which waits for nothing unfinished, to the last step. Settled work folds into the count at the left and the list at the foot. Dashed lines are still waiting. Lines past other columns stay faint until you select a card at either end.
+- Select a card to light up everything it waits for and holds up. **Esc**, **Show all** or a second click lets go. Double-click a card, press **Enter** on a selected one, or choose **Open thread** for its conversation. The arrow keys move between cards.
+- States come from the threads themselves: settled, working, in review or to do. Work without a thread of its own, such as a decision of yours, counts as finished once the agent marks it done. Several alike threads share one card.
+- **Started early** marks work that began before something it waits for was finished. **Thread not found** means the plan names a thread that no longer exists. **Could not be checked** means the computer did not answer, and Threadwall asks again when it reconnects.
+- With more than 60 unfinished items and at least two areas in the plan, the map opens **By area**: a row of dots for each area, and the selected one below. Choose **All threads** for everything at once. Each orchestrator keeps your choice.
+
+### When something is missing
+
+The map says so if the agent has written no plan yet, if the file cannot be read or understood, if parts of it were left out, or if items wait for each other in a circle. With two or more unfinished threads missing from the plan, it offers **Ask for an update**. That only adds the **Route plan** chip to your next message. Threadwall never sends it for you.
+
+The map needs a connection to the computer that holds the plan. In T3 Code without Threadwall, the sent chip reads **Route plan** and looks unavailable, but the agent still receives it.
+
 ## Themes
 
 In **Settings → Appearance**, choose **T3 Code** to return to the built-in default theme. This keeps the board enabled.
@@ -115,3 +142,7 @@ Themes often give columns and cards one surface, so cards mix in a little of the
 | `.kb-card[data-snoozed="true"]` | A slim row under Snoozed |
 | `.kb-section` | A heading inside a column: Needs you, New, Seen or Snoozed |
 | `.kb-plan` | The New thread button in To do |
+| `.kb-map` | The route map, below the top bar and its controls |
+| `.kb-map-card`, with `data-state="working"`, `review`, `todo`, `missing` or `unknown` | A card on the map. `data-critical="true"` is on the critical route |
+| `.kb-map-line` | A line on the map. `data-critical` is set on the critical route |
+| `.kb-area` | A row of the overview by area |

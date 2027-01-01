@@ -4,7 +4,7 @@
  * Menu buttons name themselves buttons, as themes style those and not T3's menu triggers.
  */
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
-import { ArrowDownUp, Check, ChevronDown, Folder, ListFilter, Plus, Search, X, RotateCcw } from "lucide-react";
+import { ArrowDownUp, Check, ChevronDown, Columns3, Folder, ListFilter, Plus, Route, Search, X, RotateCcw } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { ButtonGroup, ButtonGroupSeparator } from "../components/ui/group";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../components/ui/input-group";
@@ -32,6 +32,10 @@ type Props = {
   open: (id: string) => void;
   query: string;
   search: (text: string) => void;
+  /** Chooses the map's orchestrator. Set while the map is on screen, which hides what only the columns use. */
+  picker: ReactNode;
+  /** Switches between the columns and the map. Unset without an orchestrator. */
+  turn: (() => void) | undefined;
 };
 
 function ProjectMenu({ projects, current, choose, children }: {
@@ -86,7 +90,7 @@ export function PlanThread({ projects, current, create, cards }: {
   );
 }
 
-export function Toolbar({ projects, view, change, query, search, active, cards, filter, choose, review, open, openId, narrowed, clear }: Props) {
+export function Toolbar({ projects, view, change, query, search, active, cards, filter, choose, review, open, openId, narrowed, clear, picker, turn }: Props) {
   const visited = useRef(new Set<string>());
   useEffect(() => { visited.current.clear(); }, [filter, query, view.project]);
   const waiting = outstanding(review, openId).length;
@@ -113,10 +117,10 @@ export function Toolbar({ projects, view, change, query, search, active, cards, 
           !(event.target instanceof HTMLElement) || event.target.closest(TYPE_TO_FOCUS_EDITABLE_SELECTOR) ||
           (event.target !== document.body && !event.target.closest(".kb-root")) ||
           document.querySelector(ESCAPE_LAYER_SELECTOR)) return;
-      if (event.key === "/") {
+      if (event.key === "/" && input.current) {
         event.preventDefault();
-        input.current?.focus();
-        input.current?.select();
+        input.current.focus();
+        input.current.select();
       } else if (!event.shiftKey && event.key.toLowerCase() === "n" && available) {
         event.preventDefault();
         next();
@@ -127,69 +131,83 @@ export function Toolbar({ projects, view, change, query, search, active, cards, 
   }, [active, available, next]);
   const all = { id: "", name: "All projects" };
   const selected = projects.find(p => p.id === view.project) ?? all;
+  const onwards = <Button className="kb-next" size="compact" variant="outline" disabled={!available}
+    aria-keyshortcuts="N" title="Open next request or unread result (N)" onClick={next}>
+    Next thread <kbd>N</kbd>
+  </Button>;
+  const Turn = picker ? Columns3 : Route;
+  const turner = turn && <Button className="kb-turn" variant="outline" size="sm" onClick={turn}>
+    <Turn aria-hidden /><span>{picker ? "Columns" : "Map"}</span>
+  </Button>;
+  // Both views share one row, so the button that switches them keeps focus.
   return (
     <div className="kb-tools">
-      <InputGroup className="kb-search">
-        <InputGroupAddon><Search aria-hidden /></InputGroupAddon>
-        <InputGroupInput size="sm" aria-label="Search threads" ref={input} aria-keyshortcuts="/" placeholder="Search threads  /" value={query}
-          onChange={e => search(e.target.value)}
-          onKeyDown={e => {
-            if (e.key === "Escape" && query) { e.stopPropagation(); search(""); }
-          }} />
-        {query && <InputGroupAddon align="inline-end">
-          <Button variant="ghost-muted" size="icon-xs" aria-label="Clear search"
-            onClick={() => { search(""); input.current?.focus(); }}><X /></Button>
-        </InputGroupAddon>}
-      </InputGroup>
-      <div className="kb-filters" role="group" aria-label="Quick filters">
-        {filterKeys.map(key => {
-          const count = cards.filter(card => matches(card, key)).length;
-          return <Button key={key} variant={filter === key ? "outline" : "ghost-muted"} size="compact"
-            aria-pressed={filter === key} onClick={() => choose(filter === key ? null : key)}>
-            {filters[key]} <span className="kb-count">{count}</span>
-          </Button>;
-        })}
-      </div>
-      <ProjectMenu projects={[all, ...projects]} current={selected.id} choose={project => change({ project })}>
-        <MenuTrigger render={<Button data-slot="button" variant="outline" size="sm" />} className="kb-project">
-          <Folder aria-hidden /><span className="truncate">{selected.name}</span><ChevronDown aria-hidden />
-        </MenuTrigger>
-      </ProjectMenu>
-      <Menu>
-        <MenuTrigger render={<Button data-slot="button" variant="outline" size="sm" />} aria-label={"Sort threads, " + sorts[view.sort]}>
-          <ArrowDownUp aria-hidden /><span className="kb-sort-label">{sorts[view.sort]}</span>
-        </MenuTrigger>
-        <MenuPopup align="end">
-          {(Object.keys(sorts) as (keyof typeof sorts)[]).map(sort =>
-            <MenuItem key={sort} onClick={() => change({ sort })}>
-              <span className="flex-1">{sorts[sort]}</span>{sort === view.sort && <Check />}
-            </MenuItem>)}
-        </MenuPopup>
-      </Menu>
-      <Menu>
-        <MenuTrigger render={<Button data-slot="button" variant="outline" size="sm" />} aria-label="Board options">
-          <ListFilter aria-hidden /><span className="kb-sort-label">View</span>
-        </MenuTrigger>
-        <MenuPopup align="end">
-          <MenuCheckboxItem checked={view.focus} onCheckedChange={focus => change({ focus })}>
-            Working and review only
-          </MenuCheckboxItem>
-          <MenuCheckboxItem checked={view.byProject} onCheckedChange={byProject => change({ byProject })}>
-            Group by project
-          </MenuCheckboxItem>
-          <MenuCheckboxItem checked={view.compact} onCheckedChange={compact => change({ compact })}>
-            Compact cards
-          </MenuCheckboxItem>
-          <MenuSeparator />
-          <MenuItem onClick={() => change({ order: [], ranks: {}, placements: {}, sort: defaults.sort })}>
-            <RotateCcw />Restore automatic placement
-          </MenuItem>
-        </MenuPopup>
-      </Menu>
-      <Button className="kb-next" size="compact" variant="outline" disabled={!available}
-        aria-keyshortcuts="N" title="Open next request or unread result (N)" onClick={next}>
-        Next thread <kbd>N</kbd>
-      </Button>
+      {picker ? <>
+        {picker}
+        {/* The columns keep their filters, and Next thread follows them here too. */}
+        {narrowed && <Button className="kb-narrowed" variant="ghost-muted" size="compact" aria-label={`Clear filters: ${narrowed}`} onClick={clear}>
+          <ListFilter aria-hidden /><span>{narrowed}</span><X aria-hidden />
+        </Button>}
+      </> : <>
+        <InputGroup className="kb-search">
+          <InputGroupAddon><Search aria-hidden /></InputGroupAddon>
+          <InputGroupInput size="sm" aria-label="Search threads" ref={input} aria-keyshortcuts="/" placeholder="Search threads  /" value={query}
+            onChange={e => search(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === "Escape" && query) { e.stopPropagation(); search(""); }
+            }} />
+          {query && <InputGroupAddon align="inline-end">
+            <Button variant="ghost-muted" size="icon-xs" aria-label="Clear search"
+              onClick={() => { search(""); input.current?.focus(); }}><X /></Button>
+          </InputGroupAddon>}
+        </InputGroup>
+        <div className="kb-filters" role="group" aria-label="Quick filters">
+          {filterKeys.map(key => {
+            const count = cards.filter(card => matches(card, key)).length;
+            return <Button key={key} variant={filter === key ? "outline" : "ghost-muted"} size="compact"
+              aria-pressed={filter === key} onClick={() => choose(filter === key ? null : key)}>
+              {filters[key]} <span className="kb-count">{count}</span>
+            </Button>;
+          })}
+        </div>
+        <ProjectMenu projects={[all, ...projects]} current={selected.id} choose={project => change({ project })}>
+          <MenuTrigger render={<Button data-slot="button" variant="outline" size="sm" />} className="kb-project">
+            <Folder aria-hidden /><span className="truncate">{selected.name}</span><ChevronDown aria-hidden />
+          </MenuTrigger>
+        </ProjectMenu>
+        <Menu>
+          <MenuTrigger render={<Button data-slot="button" variant="outline" size="sm" />} aria-label={"Sort threads, " + sorts[view.sort]}>
+            <ArrowDownUp aria-hidden /><span className="kb-sort-label">{sorts[view.sort]}</span>
+          </MenuTrigger>
+          <MenuPopup align="end">
+            {(Object.keys(sorts) as (keyof typeof sorts)[]).map(sort =>
+              <MenuItem key={sort} onClick={() => change({ sort })}>
+                <span className="flex-1">{sorts[sort]}</span>{sort === view.sort && <Check />}
+              </MenuItem>)}
+          </MenuPopup>
+        </Menu>
+        <Menu>
+          <MenuTrigger render={<Button data-slot="button" variant="outline" size="sm" />} aria-label="Board options">
+            <ListFilter aria-hidden /><span className="kb-sort-label">View</span>
+          </MenuTrigger>
+          <MenuPopup align="end">
+            <MenuCheckboxItem checked={view.focus} onCheckedChange={focus => change({ focus })}>
+              Working and review only
+            </MenuCheckboxItem>
+            <MenuCheckboxItem checked={view.byProject} onCheckedChange={byProject => change({ byProject })}>
+              Group by project
+            </MenuCheckboxItem>
+            <MenuCheckboxItem checked={view.compact} onCheckedChange={compact => change({ compact })}>
+              Compact cards
+            </MenuCheckboxItem>
+            <MenuSeparator />
+            <MenuItem onClick={() => change({ order: [], ranks: {}, placements: {}, sort: defaults.sort })}>
+              <RotateCcw />Restore automatic placement
+            </MenuItem>
+          </MenuPopup>
+        </Menu>
+      </>}
+      {turner}{onwards}
     </div>
   );
 }

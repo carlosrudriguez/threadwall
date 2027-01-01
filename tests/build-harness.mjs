@@ -26,6 +26,8 @@ export function buildHarness(root) {
   const hook = join(cwd, "src/threadwall/useThreadwall.ts");
   const html = readFileSync(page, "utf8");
   const source = readFileSync(hook, "utf8");
+  const threads = join(cwd, "src/state/threads.ts");
+  const details = readFileSync(threads, "utf8");
   const harness = readFileSync(new URL("./harness.tsx", import.meta.url));
   writeFileSync(entry, harness, { flag: "wx" });
   try {
@@ -35,10 +37,14 @@ export function buildHarness(root) {
     };
     writeFileSync(hook, inject(source, "void newThread.handleNewThread(ref)",
       "{ window.createdProject = ref.projectId; void newThread.handleNewThread(ref); }"));
+    writeFileSync(threads, inject(details, "const environmentThreads = createEnvironmentThreadStateAtoms(connectionAtomRuntime);",
+      "const served = createEnvironmentThreadStateAtoms(connectionAtomRuntime);\nconst environmentThreads: typeof served = " +
+      "{ stateAtom: (env, id) => (window as any).fixtureThread?.(env, id) ?? served.stateAtom(env, id) };"));
     writeFileSync(page, inject(html, 'src="/src/bootstrap.ts"', 'src="/src/threadwall-harness.tsx"'));
     execFileSync("pnpm", ["exec", "vp", "build", "--outDir", "dist-qa"], { cwd, stdio: "inherit" });
   } finally {
     writeFileSync(hook, source);
+    writeFileSync(threads, details);
     writeFileSync(page, html);
     unlinkSync(entry);
   }

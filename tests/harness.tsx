@@ -1,21 +1,29 @@
 /**
  * Start the real T3 app, routes and settings with synthetic threads for its sidebar and the board alike.
  * No environment is connected. Rename, Settle, Un-settle, Wake and Mark unread change the synthetic records only, and
- * other server actions fail. Themes are installed and selected through T3's own code.
+ * other server actions fail. Messages sent from the composer are only recorded, and with ?agents its threads can
+ * be written to. Themes are installed and selected through T3's own code.
  */
 import "./i18n/initializeI18n";
+import { OrchestrationV2GetThreadProjectionError } from "@t3tools/contracts/orchestrationV2";
 import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
+import { EMPTY_ENVIRONMENT_THREAD_STATE } from "@t3tools/client-runtime/state/threads";
+import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
+import { draftFanoutSelectionsAtom } from "./components/chat/chatViewSend";
 import { useComposerDraftStore } from "./composerDraftStore";
+import { environmentCatalog } from "./connection/catalog";
 import { appAtomRegistry } from "./rpc/atomRegistry";
 import { environmentPresentations, environmentSummaries } from "./state/presentation";
-import { environmentProjects } from "./state/projects";
-import { environmentServerConfigsAtom } from "./state/server";
+import { environmentProjects, projectEnvironment } from "./state/projects";
+import { environmentServerConfigsAtom, serverEnvironment } from "./state/server";
 import { environmentSession } from "./state/session";
 import { environmentThreadShells, threadEnvironment } from "./state/threads";
 import { vcsEnvironment } from "./state/vcs";
-import { makeThreadFixture } from "./test-fixtures";
+import { makeThreadFixture, makeThreadProjectionFixture } from "./test-fixtures";
 import { updateClientSettings } from "./hooks/useSettings";
 import { setAppearanceMode, setTheme } from "./hooks/useTheme";
 import { installCustomTheme, parseThemeFile, removeCustomTheme } from "./themePalette";
@@ -97,7 +105,23 @@ if (scenario === "?large") {
       latestRun: { ...shells[7].latestRun, runId: "r" + id, completedAt: at }, source: { ...shells[7].source, id } });
   }
 }
-if (scenario === "?draft") {
+// Orchestrators and their threads, as the map suite describes them before the page loads.
+const records = new Map();
+if (scenario === "?map") {
+  const like = { todo: 0, running: 3, approval: 4, unread: 6, done: 7, settled: 7 };
+  for (const { id, title, state = "done", from, project = "p0", subagent, gone, ...more } of JSON.parse(sessionStorage.getItem("fleet") ?? "[]")) {
+    const base = shells[like[state]];
+    const lineage = { parentThreadId: subagent ? from : null, relationshipToParent: subagent ? "subagent" : null, rootThreadId: from ?? id };
+    const source = { ...base.source, id, lineage, creationSource: subagent ?? (from ? "mcp" : "web") };
+    const settled = state === "settled" ? { settledOverride: "settled", settledAt: base.updatedAt } : {};
+    const shell = { ...base, id, title, projectId: project, pinnedAt: null, lineage, source, createdAt: new Date(epoch - (records.size + 1) * 60000).toISOString(), ...settled, ...more };
+    records.set(id, { thread: { ...makeThreadProjectionFixture().thread, id, title, lineage, settledOverride: shell.settledOverride, archivedAt: shell.archivedAt,
+      ...(from && !subagent && { launchedFrom: { threadId: from } }) }, runs: shell.latestRun ? [{ ordinal: 1, status: shell.latestRun.status }] : [] });
+    if (!gone) shells.push(shell);
+  }
+}
+const agents = scenario === "?agents";
+if (scenario === "?draft" || agents) {
   const draft = { environmentId: "local", projectId: "p0", threadId: "draft-thread",
     logicalProjectKey: "local:p0", runtimeMode: "full-access", interactionMode: "default",
     branch: null, worktreePath: null, envMode: "local", startFromOrigin: false,
@@ -117,7 +141,8 @@ const patchThread = (id, patch) => appAtomRegistry.set(state, {
     shell.id !== id ? [shell] : patch ? [{ ...shell, ...patch }] : []),
 });
 const providers = [["codex", "Codex"], ["claudeAgent", "Claude"]].map(([id, displayName]) => ({
-  instanceId: id, driver: id, displayName, enabled: true, installed: true, status: "ready", models: [], auth: {},
+  instanceId: id, driver: id, displayName, enabled: true, installed: true, status: "ready", auth: {}, slashCommands: [], skills: [],
+  models: agents ? ["one", "two"].map(slug => ({ slug: id + "-" + slug, name: displayName + " " + slug, isCustom: false, capabilities: null })) : [],
   usageLimits: { checkedAt: new Date(epoch).toISOString(), windows: [
     ...(id === "codex" ? [{ id: "primary", label: "Session", kind: "session", usedPercent: 75,
       resetsAt: new Date(epoch + 3600000).toISOString() }] : []),
@@ -134,11 +159,11 @@ const shellList = Atom.make(get => get(state).shells);
 const shellOf = Atom.family(id => Atom.make(get => get(state).shells.find(shell => shell.id === id) ?? null));
 const projectList = Atom.make(projects);
 const projectOf = Atom.family(id => Atom.make(projects.find(project => project.id === id) ?? null));
-const access = readOnly => AsyncResult.success({ authenticated: true, sessionId: "fixture",
-  permissions: ["orchestration:read", ...(readOnly ? [] : ["orchestration:operate", "settings:write"])] });
+const access = (readOnly, files = true) => AsyncResult.success({ authenticated: true, sessionId: "fixture",
+  permissions: ["orchestration:read", ...(files ? ["filesystem:read"] : []), ...(readOnly ? [] : ["orchestration:operate", "settings:write"])] });
 const session = Atom.make(access(false)).pipe(Atom.keepAlive);
-/** Whether this device may only look at threads, as T3's server decides for each connection. */
-const setReadOnly = readOnly => appAtomRegistry.set(session, access(readOnly));
+/** Whether this device may only look at threads, and read files, as T3's server decides for each connection. */
+const setReadOnly = (readOnly, files) => appAtomRegistry.set(session, access(readOnly, files));
 // T3 reads these on each use, so its own sidebar, rows, menus and the board all see the same records.
 Object.assign(environmentThreadShells, {
   visibleThreadShellsAtom: shellList, quietThreadShellsAtom: shellList, threadShellAtom: ref => shellOf(ref.threadId),
@@ -152,9 +177,13 @@ Object.assign(environmentPresentations, {
   serverConfigsAtom: serverConfigs,
   providersByEnvironmentAtom: liveProviders,
 });
+const connectedIds = Atom.make(["local"]).pipe(Atom.keepAlive);
+/** Whether this computer can be reached at all. */
+const setOnline = online => appAtomRegistry.set(connectedIds, online ? ["local"] : []);
 Object.assign(environmentSummaries, {
   identitiesAtom: Atom.make([{ environmentId: "local", label: "Studio Mac" }]),
   machineByIdAtom: Atom.make(new Map([["local", "laptop"]])),
+  connectedEnvironmentIdsAtom: connectedIds,
 });
 const sessionOf = environmentSession.sessionStateAtom;
 Object.assign(environmentSession, { sessionStateAtom: id => id === "local" ? session : sessionOf(id) });
@@ -185,9 +214,74 @@ Object.assign(threadEnvironment, {
   unsettle: command((_, now) => ({ settledAt: null, updatedAt: now }), ({ restoreUnsettledAt }, now) => ({
     settledOverride: "active", settledAt: null, unsettledAt: restoreUnsettledAt === undefined ? now : restoreUnsettledAt })),
   unsnooze: command(() => ({ snoozedUntil: null, snoozedAt: null })),
+  respondToApproval: command(() => ({ approval: null })),
   // As T3's server does, which leaves the rest of the thread alone.
   markUnread: command(({ threadId }) => ({ lastVisitedAt: new Date(Date.parse(
     appAtomRegistry.get(state).shells.find(shell => shell.id === threadId).latestRun.completedAt) - 1).toISOString() })),
+});
+/** Every message the composer sends, in order. A new thread joins the others once its server has accepted it. */
+const sent = [];
+threadEnvironment.startTurn = { label: "fixture", run: (_, { input }) => Effect.promise(async () => {
+  sent.push(input);
+  await window.hold;
+  if (window.refuse) throw new Error("Refused");
+  const created = input.bootstrap?.createThread;
+  const at = new Date().toISOString();
+  if (created) appAtomRegistry.set(state, { serial: appAtomRegistry.get(state).serial + 1, shells: [...appAtomRegistry.get(state).shells,
+    makeThreadFixture({ ...created, environmentId: "local", id: input.threadId, updatedAt: at, lastVisitedAt: at })] });
+  // T3 takes no other message until a run answers this one.
+  const [runId, time] = ["sent" + sent.length, DateTime.makeUnsafe(at)];
+  patchThread(input.threadId, { latestRun: { runId, status: "completed", requestedAt: at, startedAt: at, completedAt: at },
+    runs: [{ id: runId, threadId: input.threadId, ordinal: sent.length, providerInstanceId: input.modelSelection.instanceId,
+      modelSelection: input.modelSelection, userMessageId: input.message.messageId, status: "completed", requestedAt: time,
+      startedAt: time, completedAt: time }] });
+  return { sequence: sent.length };
+}) };
+// A conversation with no messages, so T3 draws its own composer below it. build-harness.mjs asks for it.
+// With `approval`, its agent waits for one that takes feedback, as Claude's does.
+const request = id => ({ id, kind: "command", status: "pending", responseCapability: { type: "live", supportsFeedback: true },
+  createdAt: DateTime.makeUnsafe(epoch), resolvedAt: null });
+const conversation = Atom.family(id => Atom.make(get => {
+  const shell = get(shellOf(id));
+  const { thread, ...rest } = makeThreadProjectionFixture();
+  return AsyncResult.success({ ...EMPTY_ENVIRONMENT_THREAD_STATE, ...(shell && { status: "live",
+    data: Option.some({ ...rest, runs: shell.runs ?? [], runtimeRequests: shell.approval ? [request(shell.approval)] : [], thread: { ...thread, id, projectId: shell.projectId, title: shell.title, runtimeMode: shell.runtimeMode } }) }) });
+}));
+/** Chooses several models for a new thread, or one again with null, as T3's model picker does. */
+const selectModels = (id, models) => appAtomRegistry.set(draftFanoutSelectionsAtom("local:" + id), models);
+if (agents) {
+  window.fixtureThread = (_, id) => conversation(id);
+  // T3 sends nothing to a server it is not connected to.
+  const connection = { phase: "connected", error: null, traceId: null };
+  const target = { _tag: "BearerConnectionTarget", connectionId: "local", environmentId: "local", label: "Studio Mac" };
+  const presentation = { entry: { target, profile: Option.none(), enabled: true }, connection, serverConfig: null, refusedRouteIds: [] };
+  const of = value => { const [known, other] = [Atom.make(value), Atom.make(null)]; return id => id === "local" ? known : other; };
+  serverEnvironment.providersValueAtom = of(providers);
+  const catalog = appAtomRegistry.get(environmentCatalog.catalogValueAtom);
+  environmentCatalog.catalogValueAtom = Atom.make({ ...catalog, entries: new Map([["local", presentation.entry]]) });
+  Object.assign(environmentPresentations, { presentationAtom: of(presentation), connectionAtom: of(connection),
+    connectionPhaseAtom: of("connected"), presentationsAtom: Atom.make(new Map([["local", presentation]])) });
+}
+// The files and threads the map asks a server for. `reads` and `asked` list every request. `window.failing` makes
+// the server fail to look a thread up, which says nothing about the thread.
+const plans = JSON.parse(sessionStorage.getItem("plans") ?? "{}");
+const [reads, asked] = [[], []];
+const answerTo = Atom.family(key => Atom.make(Effect.suspend(() => {
+  const { path, id } = JSON.parse(key);
+  if (path) {
+    reads.push(path);
+    return Effect.succeed({ contents: plans[path] ?? "", truncated: false, exists: path in plans });
+  }
+  asked.push(id);
+  const failed = cause => Effect.fail(new OrchestrationV2GetThreadProjectionError({ threadId: id, message: "Failed to load " + id, cause }));
+  if (window.failing) return failed(new Error("The database is busy"));
+  return records.has(id) ? Effect.succeed(records.get(id)) : failed(Object.assign(new Error("No thread"), { name: "ProjectionStoreThreadNotFoundError" }));
+}).pipe(Effect.delay("5 millis"))));
+projectEnvironment.readFile = ({ input }) => answerTo(JSON.stringify({ path: input.cwd + "/" + input.relativePath }));
+// Loaded last, as the board counts any change to a draft from then on as an edit.
+void import("./threadwall/useRoutes").then(({ routeQueries }) => {
+  routeQueries.thread = ({ input }) => answerTo(JSON.stringify({ id: input.threadId }));
+  return import("./bootstrap");
 });
 let installed = null;
 /** Installs and selects a theme file as Settings does. Without one, returns to T3's stock look. */
@@ -201,7 +295,6 @@ const { branch } = vcsEnvironment;
 const lookups = new Set();
 vcsEnvironment.branch = target => { lookups.add(target.input.cwd); return branch(target); };
 Object.assign(window, {
-  fixtureShells: shells, patchThread, setLimits, setReadOnly, setConnected, commands, lookups, updateClientSettings, applyTheme,
+  fixtureShells: shells, patchThread, setLimits, setReadOnly, setConnected, setOnline, plans, reads, asked, commands, sent, selectModels, lookups, projectComposerContextForProvider, updateClientSettings, applyTheme,
   selection: useThreadSelectionStore, uiState: useUiStateStore,
 });
-void import("./bootstrap");

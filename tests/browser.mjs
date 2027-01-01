@@ -5,6 +5,7 @@
 import { join } from "node:path";
 import assert from "node:assert/strict";
 import { boardFills, openApp, origin, shortcut, threadFills } from "./build-harness.mjs";
+import { areasTest, badgeTest, mapTest, mapThemeTest, routeToggleTest } from "./map.mjs";
 import { outcomeTest, partsTest, settleTest } from "./offline.mjs";
 import { onwardTest, panelTest } from "./panel.mjs";
 import { boardControlsTest, ownThemesTest, themeTest } from "./production.mjs";
@@ -419,6 +420,11 @@ export async function browserTest(root, capture) {
     await outcomeTest({ page, card, lane, button, item, scenario });
     await settleTest({ page, card, lane, button, item, scenario, settled, capture });
     await partsTest({ page, board, card, lane, button, item, back, scenario, settled, capture });
+    await badgeTest({ page, board, card, scenario, settled, capture });
+    await routeToggleTest({ page, board, card, back, scenario, settled, capture });
+    await mapTest({ page, board, card, back, scenario, settled, capture });
+    await areasTest({ page, board, card, back, scenario, settled, capture });
+    await mapThemeTest({ page, scenario, settled, capture });
     await themeTest({ page, card, button, scenario });
     await ownThemesTest({ page, scenario });
     assert.deepEqual(errors, []);

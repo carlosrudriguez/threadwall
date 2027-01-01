@@ -14,7 +14,7 @@ import { subscribeLocalStorageKey, writeLocalStorageValue } from "../hooks/useLo
 import { DEFAULT_THREADWALL_ENABLED, saveThreadwallEnabled, useThreadwallEnabled } from "./Integration";
 import { defaults, loadView, VIEW_KEY } from "./model";
 
-type Part = "sections" | "snoozed" | "usage";
+type Part = "sections" | "snoozed" | "usage" | "map";
 
 const watchView = (changed: () => void) => subscribeLocalStorageKey(VIEW_KEY, changed);
 
@@ -46,6 +46,9 @@ export function ThreadwallSettings() {
         </PartRow>
         <PartRow id="threadwall-usage" part="usage">
           <T>Show what is left of each provider’s limits beside New thread.</T>
+        </PartRow>
+        <PartRow id="threadwall-map" part="map">
+          <T>Show an orchestrator’s threads as a map, with an Orchestrator option in the prompt box.</T>
         </PartRow>
       </SettingsSection>
     </SettingsPageContainer>

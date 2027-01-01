@@ -32,6 +32,8 @@ import { ReviewHeading, SnoozedSection, snoozedLayout } from "./Sections";
 import { dragType, focusCard, ThreadCard, useCardFocus, useReturnFocus } from "./ThreadCard";
 import { subscribeLocalStorageKey } from "../hooks/useLocalStorage";
 import { useStableCallback } from "../hooks/useStableCallback";
+import { RouteMap, RoutePicker } from "./RouteMap";
+import { useOrchestrators } from "./useRoutes";
 import { type BoardCard, useThreadwall, usePermitted } from "./useThreadwall";
 
 const glyph = { todo: CircleDashed, running: CircleFadingArrowUp, review: CircleDot, done: CircleCheck };
@@ -150,6 +152,10 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
   const clearFilters = () => { search(""); choose(null); change({ project: "" }); };
   const noResults = !history.searching && filtered && !asleep.length && visible.every(lane => !groups[lane].length);
 
+  const orchestrators = useOrchestrators(view.map);
+  const boss = orchestrators.find(({ id }) => id === view.mapOf) ?? orchestrators[0];
+  const mapped = view.layout === "map" ? boss : undefined;
+
   // A narrow window shows the sidebar as a sheet above the page, which must not cover the board.
   useLayoutEffect(() => { if (shown) setOpenMobile(false); }, [shown]);
 
@@ -181,7 +187,7 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
   // Settings writes its switches beside the view. What the device refused earlier lives only here, and joins them.
   const reread = useStableCallback(() => {
     const stored = loadView();
-    if (saveFailed) change({ sections: stored.sections, snoozed: stored.snoozed, usage: stored.usage });
+    if (saveFailed) change({ sections: stored.sections, snoozed: stored.snoozed, usage: stored.usage, map: stored.map });
     else setPrefs(stored);
   });
   useEffect(() => subscribeLocalStorageKey(VIEW_KEY, reread), []);
@@ -308,7 +314,8 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
           }><LogOut aria-hidden /><span className="kb-exit-label">Exit Threadwall</span></SharedTooltipTrigger>
         </div>
       </WorkspacePageHeader>
-      <Toolbar {...{ projects, view, change, query, search, filter, choose, openId, narrowed }} clear={clearFilters} active={shown && !inert && !drag && !naming.rename}
+      <Toolbar picker={mapped && <RoutePicker orchestrators={orchestrators} current={mapped} choose={mapOf => change({ mapOf })} />}
+        turn={boss && (() => change(mapped ? { layout: "columns" } : { layout: "map", mapOf: boss.id }))} {...{ projects, view, change, query, search, filter, choose, openId, narrowed }} clear={clearFilters} active={shown && !inert && !drag && !naming.rename}
         cards={visible.flatMap(lane => all[lane])} review={groups.review} open={id => {
           const position = groups.review.findIndex(card => card.id === id);
           if (position >= limitOf("review")) setLimits({ ...limits, review: position + 1 });
@@ -325,7 +332,7 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
       {history.searching && <p className="kb-notice" role="status">Searching older titles…</p>}
       {history.searchFailed && <p className="kb-notice" role="status">Older titles unavailable. Showing local matches.</p>}
       {saveFailed && <p role="alert" className="kb-notice">Could not save board changes. They last until T3 Code reloads.</p>}
-      {(view.focus || noResults) && <div className="kb-notice">
+      {!mapped && (view.focus || noResults) && <div className="kb-notice">
         {view.focus && <Button variant="ghost" size="compact" onClick={() => change({ focus: false })}>
           Working and review only <X />
         </Button>}
@@ -334,7 +341,8 @@ export function ThreadwallBoard({ shown, openId, inert }: BoardProps) {
             Clear filters
           </Button></>}
       </div>}
-      <div ref={board} className="kb-board" onScroll={showScrollbar} data-focus={view.focus}
+      {mapped && <RouteMap key={mapped.id} orchestrator={mapped} shown={shown} open={openCard} />}
+      <div ref={board} className="kb-board" hidden={!!mapped} onScroll={showScrollbar} data-focus={view.focus}
         data-fold-todo={view.foldTodo} data-fold-done={view.foldDone}>
         {visible.map((lane, index) => {
           const Icon = glyph[lane];

@@ -1,0 +1,156 @@
+/**
+ * The route map: cards in columns by step, with lines behind them and the critical route in a band of its own.
+ * Uses the tokens that board.css sets on .kb-root, in the same layer, so every theme can still change it.
+ * Positions come from mapLayout.ts.
+ */
+@layer threadwall {
+  .kb-map {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    padding: var(--kb-unit) var(--kb-gutter) 0;
+    font-size: var(--kb-size);
+    line-height: 1.35;
+  }
+  .kb-tools .kb-map-picker { flex: 0 1 auto; min-width: 0; max-width: min(60cqw, 30rem); margin-inline-end: auto; }
+  /* In the narrowest windows the project keeps its name, and Next thread moves below it. */
+  @container threadwall (width < 32rem) {
+    .kb-tools:has(.kb-turn) .kb-project { min-width: 7rem; }
+  }
+  .kb-map-note { color: var(--kb-subtle); font-size: var(--kb-caption); font-variant-numeric: tabular-nums; }
+  .kb-map-boss {
+    flex: none;
+    padding: var(--kb-small) var(--kb-gap) var(--kb-gap);
+    border: 1px solid var(--kb-line);
+    border-radius: var(--kb-radius);
+    background: var(--kb-card);
+  }
+  .kb-map-boss > div:first-child { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--kb-gap); }
+  .kb-map-boss strong { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+  .kb-map-meter { display: flex; gap: 2px; height: 5px; margin-block-start: var(--kb-small); }
+  .kb-map-meter i { min-width: 2px; border-radius: 2px; background: var(--kb-dot, var(--kb-line)); }
+  .kb-map [data-state="working"] { --kb-dot: var(--info); }
+  .kb-map [data-state="review"] { --kb-dot: var(--warning); }
+  .kb-map [data-state="missing"] { --kb-dot: var(--destructive); }
+  .kb-map [data-ready="true"] { --kb-dot: var(--success); }
+  .kb-map-meter [data-state="settled"] { --kb-dot: var(--kb-subtle); }
+  .kb-map-notices { flex: none; }
+  .kb-map-notices p { padding-block-start: var(--kb-gap); }
+  .kb-map-notices button { margin-inline-start: var(--kb-unit); vertical-align: middle; }
+  /* Stays in view, as it explains the card that is selected further down. */
+  .kb-map-read {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    gap: var(--kb-small);
+    min-height: calc(14 * var(--kb-unit));
+    padding-block: var(--kb-gap) var(--kb-small);
+  }
+  .kb-map-read p { flex: 1; min-width: 0; max-height: 6lh; overflow: auto; overflow-wrap: anywhere; }
+  .kb-map-body { flex: 1 1 0; min-height: 0; overflow: hidden auto; padding-block-end: var(--kb-gutter); }
+  .kb-map-scroll { overflow: auto hidden; border-radius: var(--kb-radius); padding-block-end: var(--kb-small); }
+  .kb-map-scroll::-webkit-scrollbar { height: var(--app-scrollbar-width); }
+  .kb-map-scroll:focus-visible { outline: var(--kb-ring); outline-offset: -2px; }
+  .kb-map-stage { position: relative; }
+  .kb-map-stage svg { position: absolute; inset: 0; pointer-events: none; }
+  .kb-map-head { position: absolute; top: 0; color: var(--kb-subtle); font-size: var(--kb-caption); }
+  .kb-map-band {
+    position: absolute;
+    inset-inline: 0;
+    top: 22px;
+    padding: 5px var(--kb-small);
+    border-radius: var(--kb-radius);
+    background: color-mix(in srgb, var(--foreground) 5%, transparent);
+    font-size: var(--kb-caption);
+    white-space: nowrap;
+  }
+  .kb-map-line { fill: none; stroke: var(--kb-subtle); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .kb-map-line[data-critical] { stroke: var(--foreground); stroke-width: 3; }
+  .kb-map-line[data-cleared] { stroke-dasharray: none; }
+  .kb-map-tip { fill: var(--kb-subtle); }
+  .kb-map-link[data-critical] .kb-map-tip { fill: var(--foreground); }
+  /* Lines past other columns stay faint until their card is selected. */
+  .kb-map-link[data-far] { opacity: 0.38; }
+  [data-focus="true"] .kb-map-link { opacity: 0.1; }
+  [data-focus="true"] .kb-map-link[data-lit] { opacity: 1; }
+  .kb-map-rail, .kb-map-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    border: 1px solid var(--kb-line);
+    border-radius: var(--kb-radius);
+    background: var(--kb-card);
+    color: var(--card-foreground);
+    font-size: var(--kb-caption);
+    line-height: 1.25;
+  }
+  .kb-map-rail { position: absolute; left: 0; justify-content: center; text-align: center; }
+  .kb-map-rail span { color: var(--kb-subtle); }
+  .kb-map-card { padding: 5px 7px; text-align: start; cursor: pointer; }
+  .kb-map-stage .kb-map-card { position: absolute; }
+  .kb-map-card:hover { border-color: var(--kb-subtle); }
+  .kb-map-card[data-state="todo"] { border-style: dashed; border-color: var(--kb-subtle); }
+  .kb-map-card[data-critical="true"] { padding: 4px 6px; border-width: 2px; border-color: var(--foreground); }
+  .kb-map-card[data-guest="true"] { background: color-mix(in srgb, var(--foreground) 4%, var(--background)); }
+  .kb-map-card[data-stack="true"] { box-shadow: 3px 3px 0 -1px var(--kb-card), 3px 3px 0 0 var(--kb-subtle); }
+  .kb-map-card:is([aria-pressed="true"], :focus-visible) { outline: var(--kb-ring); outline-offset: 2px; }
+  [data-focus="true"] .kb-map-card:not([data-lit]) { opacity: 0.3; }
+  .kb-map-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    min-height: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+  .kb-map-state { flex: none; overflow: hidden; color: var(--kb-subtle); text-overflow: ellipsis; white-space: nowrap; }
+  :is([data-state="working"], [data-state="review"], [data-state="missing"], [data-ready="true"]) > .kb-map-state { color: inherit; }
+  .kb-map-state::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-inline-end: 5px;
+    border: 1px solid var(--kb-dot, var(--kb-subtle));
+    border-radius: 50%;
+    background: var(--kb-dot, transparent);
+  }
+  .kb-areas { position: relative; margin-block-end: var(--kb-gap); }
+  .kb-areas svg { position: absolute; inset: 0; pointer-events: none; }
+  .kb-area {
+    position: absolute;
+    inset-inline: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--kb-unit);
+    padding-inline: var(--kb-small);
+    border-radius: var(--kb-radius);
+    background: color-mix(in srgb, var(--foreground) 4%, transparent);
+    font-size: var(--kb-caption);
+    text-align: start;
+    cursor: pointer;
+  }
+  .kb-area > strong { max-width: calc(128px - 13 * var(--kb-unit)); font-weight: 600; }
+  .kb-area > span { color: color-mix(in srgb, var(--foreground) 25%, var(--kb-subtle)); font-variant-numeric: tabular-nums; }
+  .kb-area:hover { background: color-mix(in srgb, var(--foreground) 8%, transparent); }
+  .kb-area[aria-pressed="true"] { background: color-mix(in srgb, var(--foreground) 8%, transparent); box-shadow: inset 0 0 0 1.5px var(--ring); }
+  .kb-area:focus-visible { outline: var(--kb-ring); outline-offset: 2px; }
+  .kb-areas .kb-map-line { stroke-width: 2; }
+  .kb-areas .kb-map-line[data-across] { stroke-width: 1; stroke-dasharray: 3 3; }
+  .kb-areas circle { fill: var(--kb-dot, var(--background)); stroke: var(--kb-dot, var(--kb-subtle)); stroke-width: 1.2; }
+  .kb-areas circle[data-critical] { stroke: var(--foreground); stroke-width: 2; }
+  .kb-map-modes { display: flex; flex: none; gap: var(--kb-unit); }
+  .kb-map-loose, .kb-map-done { margin-block-start: var(--kb-gap); padding-block-start: var(--kb-gap); border-block-start: 1px solid var(--kb-line); }
+  .kb-map-loose h3 { font-weight: 600; }
+  .kb-map-loose > div { display: flex; flex-wrap: wrap; gap: var(--kb-gap); padding-block: var(--kb-small); }
+  .kb-map-loose .kb-map-card { width: 158px; height: 60px; }
+  .kb-map-done summary { width: max-content; cursor: pointer; }
+  .kb-map-done ul { columns: 16rem; column-gap: calc(5 * var(--kb-unit)); padding-block: var(--kb-small); font-size: var(--kb-caption); }
+  .kb-map-done li { padding-block: 2px; break-inside: avoid; overflow-wrap: anywhere; }
+  .kb-map-done button { text-align: start; cursor: pointer; }
+  .kb-map-done button:hover { text-decoration: underline; }
+  .kb-map-done :is(button, summary):focus-visible { outline: var(--kb-ring); outline-offset: 2px; border-radius: 2px; }
+}

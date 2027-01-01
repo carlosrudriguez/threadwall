@@ -31,6 +31,7 @@ The ZIP includes the finished board and all three themes. Installation works off
 - **Four live columns.** Threads move by themselves from **To do** to **Working** to **Review** as your agents run. **Settled** holds the ones you have finished with.
 - **Requests first.** Approvals, questions and failures rise to the top of Review. Press **N** to go through them one by one.
 - **Provider usage.** Check how much of each provider’s allowance is left without leaving the board.
+- **A map of the whole plan.** Turn on **Orchestrator** in the prompt box of a thread that directs others. **Map** then shows what each of them waits for, what can start now and the critical route. [How it works](docs/guide.md#route-map)
 - **Start work from the board.** To do offers a new thread in the project you last worked in, or in any other.
 - **Drag, sort and group.** Put threads aside for later, reorder them, group them by project, or filter to what is unread. Dragging a card into Settled settles the thread in the app.
 - **The real conversation, one click away.** A card opens the app’s own conversation, and **Esc** brings you back to the same place on the board.
@@ -67,9 +68,9 @@ Three themes give the board and the whole app the look of these screenshots. Thr
 
 ## Privacy
 
-Threadwall uses the app’s existing connection. It adds no server, account, analytics or outside service. Two preferences, `threadwall.enabled.v1` and `threadwall.view.v1`, stay on your device. They hold whether the board is on, your display choices, and thread and project identifiers with their positions. They never contain message text, titles or searches.
+Threadwall uses the app’s existing connection. It adds no server, account, analytics or outside service. Three preferences, `threadwall.enabled.v1`, `threadwall.view.v1` and `threadwall.orchestrators.v1`, stay on your device. They hold whether the board is on, your display choices, thread and project identifiers with their positions, and which threads have **Orchestrator** on. They never contain message text, titles or searches.
 
-Moving a card only changes your board, with one exception: moving it into or out of **Settled** settles or un-settles the thread in the app. The board never sends a prompt, grants a permission or stops a run.
+Moving a card only changes your board, with one exception: moving it into or out of **Settled** settles or un-settles the thread in the app. The board never sends a prompt, grants a permission or stops a run. With **Orchestrator** on, your own next message carries a visible note that asks the agent to keep a plan file in its working folder.
 
 The board’s own controls are in English.
 

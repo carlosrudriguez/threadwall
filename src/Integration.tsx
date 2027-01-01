@@ -34,6 +34,7 @@ import { isModelPickerOpen } from "../modelPickerVisibility";
 import { registerCommands } from "../shortcuts/dispatcher";
 import { resolveThreadRouteTarget } from "../threadRoutes";
 import "./board.css";
+import "./map.css";
 
 const THREADWALL_ENABLED_KEY = "threadwall.enabled.v1";
 export const DEFAULT_THREADWALL_ENABLED = true;

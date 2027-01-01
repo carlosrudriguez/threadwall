@@ -95,7 +95,8 @@ function isPutAway(thread: EnvironmentThreadShell, lastVisitedAt: string | undef
     && !hasUnseenRunFailure({ latestRun: thread.latestRun, lastVisitedAt });
 }
 
-function threadState(
+/** The column and words for a thread as T3 knows it, before any place it was given on the board. */
+export function threadState(
   thread: EnvironmentThreadShell,
   lastVisitedAt: string | undefined,
   gt: ReturnType<typeof useGT>,

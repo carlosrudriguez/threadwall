@@ -70,6 +70,11 @@ export type View = {
   sections: boolean;
   snoozed: boolean;
   usage: boolean;
+  /** The route map, with its option in the prompt box and its badge. Off hides all of them. */
+  map: boolean;
+  layout: "columns" | "map";
+  /** The card of the orchestrator the map showed last. */
+  mapOf: string;
   foldSeen: boolean;
   foldSnoozed: boolean;
   order: string[];
@@ -82,7 +87,7 @@ export type View = {
 };
 export const defaults: View = {
   byProject: false, foldTodo: false, foldDone: false, foldSeen: false, foldSnoozed: false,
-  sections: true, snoozed: true, usage: true,
+  sections: true, snoozed: true, usage: true, map: true, layout: "columns", mapOf: "",
   project: "", sort: "recent", focus: false, compact: false, order: [], ranks: {}, placements: {},
 };
 
@@ -105,6 +110,9 @@ export function decode(value: string | null): View {
       sections: data.sections !== false,
       snoozed: data.snoozed !== false,
       usage: data.usage !== false,
+      map: data.map !== false,
+      layout: data.layout === "map" ? "map" : "columns",
+      mapOf: typeof data.mapOf === "string" ? data.mapOf : "",
       compact: data.compact === true,
       focus: data.focus === true,
       order: Array.isArray(data.order) ? [...new Set<string>(data.order.filter((id: unknown) => typeof id === "string"))] : [],

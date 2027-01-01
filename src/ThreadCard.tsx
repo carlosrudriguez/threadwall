@@ -3,7 +3,7 @@
  * The sidebar's menus and rename act on it through Integration, and the "…" menu only moves it between columns.
  */
 import {
-  ArrowDownToLine, ArrowUpToLine, Ellipsis, MoveRight, SquarePenIcon, Undo2,
+  ArrowDownToLine, ArrowUpToLine, Ellipsis, MoveRight, Route, SquarePenIcon, Undo2,
 } from "lucide-react";
 import {
   Fragment, memo, use, useSyncExternalStore, useLayoutEffect, useRef, useState, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent,
@@ -18,6 +18,7 @@ import { SidebarDraftRow } from "../components/sidebar/SidebarDraftBlock";
 import type { SidebarRowLayout } from "../components/sidebar/sidebarRowLayout";
 import { draftPenClassName, SidebarThreadRow, type ThreadwallRowPieces } from "../components/sidebar/SidebarThreadRow";
 import { ThreadHoverCardTrigger } from "../components/ThreadHoverCard";
+import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../components/ui/menu";
 import { contextMenuSourceOf, openContextMenuFromKeyboard } from "../contextMenuSource";
@@ -26,6 +27,7 @@ import { useStableCallback } from "../hooks/useStableCallback";
 import { requestWorkspaceFocus } from "../lib/workspaceFocus";
 import { ThreadwallViewContext, readThreadwallSidebar } from "./Integration";
 import { duration, lanes, moveFor, moveLabel, resetText, titles, type Lane } from "./model";
+import { useIsOrchestrator } from "./orchestrators";
 import { WakeClock, WakeNote } from "./Sections";
 import { usePermitted, type BoardCard } from "./useThreadwall";
 
@@ -54,7 +56,7 @@ type Props = {
 /** What a card shows, from T3's thread row or draft row. */
 type Face = Pick<ThreadwallRowPieces, "label" | "titleLine" | "top" | "slot" | "middle" | "bottom" | "onContextMenu"> &
   Partial<Pick<ThreadwallRowPieces, "rowRef" | "isBusy" | "hoverCard" | "prefetch" | "onKeyDown">> & {
-    cues: { text: string; icon?: ReactNode; strong?: boolean }[];
+    cues: { text: string; icon?: ReactNode; strong?: boolean; badge?: boolean }[];
     /** Takes the place of everything a full card says below its title. */
     note?: ReactNode;
   };
@@ -92,7 +94,8 @@ export function useReturnFocus(shown: boolean, openId: string | null) {
     opened.current = null;
     if (document.activeElement?.closest('[role="dialog"], [role="alertdialog"]')) return;
     const card = id && root.current?.querySelector<HTMLElement>(`[data-kb-id="${CSS.escape(id)}"]`);
-    if (card && !card.contains(last.current)) {
+    // The map hides the columns, and a hidden card takes no focus.
+    if (card && card.checkVisibility() && !card.contains(last.current)) {
       // Opened from the sidebar or a link, so its card may be scrolled out of sight.
       card.scrollIntoView({ block: "nearest", inline: "nearest" });
       focusCard(card.querySelector<HTMLElement>(".kb-open"));
@@ -186,6 +189,7 @@ export const ThreadCard = memo(function ThreadCard(props: Props) {
 
 function ThreadFace({ row, ...props }: Props & { row: NonNullable<BoardCard["thread"]> }) {
   const { card, renaming, startRename } = props;
+  const orchestrates = useIsOrchestrator(card.id);
   const draw = (pieces: ThreadwallRowPieces) => {
     if (card.snoozedUntil) {
       const status = pieces.statusLabel ?? (pieces.draftIndicator ? "Unsent reply" : null);
@@ -198,6 +202,7 @@ function ThreadFace({ row, ...props }: Props & { row: NonNullable<BoardCard["thr
     // T3 puts other statuses before Woke, which is still why the card is up for review.
     if (card.wokeAt && !pieces.showsWoke) cues.push({ text: "Woke", strong: true });
     if (pieces.draftIndicator) cues.push({ text: "Unsent reply", icon: pieces.draftIndicator, strong: true });
+    if (orchestrates) cues.push(orchestratorCue);
     return <CardBody {...props} face={{ ...pieces, cues }} />;
   };
   return (
@@ -218,10 +223,11 @@ function ThreadFace({ row, ...props }: Props & { row: NonNullable<BoardCard["thr
 }
 
 function DraftFace({ row, ...props }: Props & { row: NonNullable<BoardCard["draft"]> }) {
+  const orchestrates = useIsOrchestrator(props.card.id);
   const draw = ({ label, preview }: { label: string; preview: string }) => (
     <CardBody {...props} face={{
       label,
-      cues: movedCue(props),
+      cues: [...movedCue(props), ...(orchestrates ? [orchestratorCue] : [])],
       titleLine: "middle",
       top: <>
         <SquarePenIcon aria-hidden className={draftPenClassName} />
@@ -245,6 +251,9 @@ function DraftFace({ row, ...props }: Props & { row: NonNullable<BoardCard["draf
 /** Why a card is outside its own column. A settled one is there only because it was marked unread. */
 const movedCue = ({ card, lane }: Props): Face["cues"] =>
   card.lane === lane ? [] : [{ text: card.settled ? titles.done : `Moved from ${titles[card.lane]}` }];
+
+/** Its Orchestrator option in the prompt box is on. */
+const orchestratorCue: Face["cues"][number] = { text: "Orchestrator", icon: <Route aria-hidden className="size-3" />, badge: true };
 
 /** Only active clocks tick, and only while the board is on screen. */
 function Elapsed({ card, resets }: { card: BoardCard; resets: number | undefined }) {
@@ -312,8 +321,9 @@ function CardBody({ card, renaming, dragging, open, face, ...props }: Props & { 
           </div>}
           {line === face.titleLine && (face.note ?? <>
             {!!face.cues.length && <div className="kb-cues" aria-hidden>
-              {face.cues.map(({ text, icon, strong }) =>
-                <span key={text} className="kb-cue" data-strong={!!strong}>{icon}{text}</span>)}
+              {face.cues.map(({ text, icon, strong, badge }) => badge
+                ? <Badge key={text} className="kb-cue" size="sm" variant="outline">{icon}{text}</Badge>
+                : <span key={text} className="kb-cue" data-strong={!!strong}>{icon}{text}</span>)}
             </div>}
             {(card.started !== undefined || card.requested !== undefined || resets !== undefined) &&
               <Elapsed card={card} resets={resets} />}

@@ -361,6 +361,12 @@ test("the parts of the board are on until turned off, also in a view saved befor
   const off = { ...defaults, sections: false, snoozed: false, usage: false, foldSeen: true, foldSnoozed: true };
   assert.deepEqual(parts(JSON.stringify(off)), [false, false, false, true, true]);
 });
+test("the map is offered until turned off, and a saved view starts on the columns", () => {
+  const map = value => { const view = decode(value); return [view.map, view.layout, view.mapOf]; };
+  assert.deepEqual(map('{"sort":"title"}'), [true, "columns", ""]);
+  assert.deepEqual(map('{"map":false,"layout":"map","mapOf":"m1:1"}'), [false, "map", "m1:1"]);
+  assert.deepEqual(map('{"map":"no","layout":"wall","mapOf":7}'), [true, "columns", ""]);
+});
 test("review navigation prioritises requests and wraps, skipping read cards", () => {
   const unread = { ...open(b), unread: true };
   const list = [open(a), unread, c];
