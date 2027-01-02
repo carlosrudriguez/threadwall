@@ -5,21 +5,14 @@
 > [!IMPORTANT]
 > Threadwall is an **unofficial**, independent project. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.
 
-![A busy Threadwall board for Orchard Web, API, and CLI. Its four columns show 39 to do, 15 working, 21 in review, and 23 settled.](docs/images/tw2-terminal-dark.png)
-
-This fictional Orchard v2.4 release has **101 threads** across three projects. Three of them are snoozed. [Open the full-size board](docs/images/tw2-terminal-dark.png).
-
-[Project website](https://threadwall.carlosrodriguez.mx/) · [Watch both captioned films](https://threadwall.carlosrodriguez.mx/#films).
-
-<details>
-<summary>Watch the board demo</summary>
-
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/tw2-terminal-dark.png">
   <img src="docs/images/tw2-orchard-reveal.gif" alt="Orchard’s four-column coding board. In the demo, a highlighted web build moves from To do through Working and Review into Settled.">
 </picture>
 
-</details>
+This fictional Orchard v2.4 release has **101 threads** across three projects. Three of them are snoozed. [Open the full-size board](docs/images/tw2-terminal-dark.png).
+
+[Project website](https://threadwall.carlosrodriguez.mx/) · [Watch both captioned films](https://threadwall.carlosrodriguez.mx/#films).
 
 ## Install Threadwall 2.0.0
 
