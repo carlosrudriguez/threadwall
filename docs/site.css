@@ -133,7 +133,7 @@ kbd { padding: 0 .33em; border: var(--rule); border-radius: var(--xs); font: .9e
 .text-link { display: inline-block; margin-top: var(--lg); color: var(--ink); }
 .text-link span { margin-left: var(--xs); }
 .note { margin-top: var(--lg); }
-ol { padding-left: 3ch; color: var(--tick); list-style: decimal-leading-zero; }
+ol { padding-left: 4ch; color: var(--tick); list-style: decimal-leading-zero; }
 ol li { padding-left: var(--sm); }
 ol li::marker { color: var(--steel); }
 ol li + li { margin-top: var(--space); }
@@ -194,7 +194,9 @@ ol li + li { margin-top: var(--space); }
 .topics a:hover { color: var(--value); }
 .topics [aria-current] { color: var(--value); box-shadow: inset 0 -2px var(--accent); }
 .topic { display: grid; grid-template-columns: 1fr 1fr; gap: var(--lg) var(--xl); align-items: start; }
-.goal, .topic { scroll-margin-top: var(--lg); }
+.goal { scroll-margin-top: var(--lg); }
+/* Leaves room for the topic tabs above. */
+.topic { scroll-margin-top: 5.3rem; }
 .topic + .topic { margin-top: var(--section); }
 .live .topic + .topic { margin-top: 0; }
 .live .goal:not(.on), .live .topic:not(.on) { display: none; }
@@ -205,7 +207,7 @@ ol li + li { margin-top: var(--space); }
 .about h3 { font-size: 1.375rem; letter-spacing: -.045em; }
 .about h3:focus { outline: none; }
 .about p { margin-top: var(--sm); color: var(--tick); }
-.about ol { margin-top: var(--space); padding-left: 4ch; }
+.about ol { margin-top: var(--space); }
 .about li + li { margin-top: var(--sm); }
 :is(h3, dt, .goals) em { color: var(--accent); font-size: var(--label); font-style: normal; font-weight: 400; letter-spacing: normal; white-space: nowrap; }
 .facts { font-size: var(--small); }
@@ -222,6 +224,7 @@ ol li + li { margin-top: var(--space); }
 .complete, .chapters { margin-top: var(--lg); border-block: var(--rule); font-size: var(--small); }
 .complete > div { columns: 3; column-gap: var(--xl); padding-bottom: var(--lg); }
 .complete p { margin-top: var(--md); color: var(--steel); break-after: avoid; }
+.complete li { break-inside: avoid; }
 .complete li a { display: block; padding-block: .2rem; }
 .chapters ul { columns: 2; column-gap: var(--xl); padding-bottom: var(--md); }
 .chapters li { break-inside: avoid; }
@@ -373,9 +376,22 @@ dialog button { padding-block: var(--md); white-space: nowrap; }
   html { scroll-behavior: smooth; }
   .interactive .step-shot { transition: opacity var(--tour-fade) ease-in-out; }
   .interactive .step-shot[inert] { transition: opacity var(--tour-fade) ease-in-out, visibility 0s var(--tour-fade); }
-  h1 span::after { animation: cursor 1s steps(1) 2; }
+  h1 span::after { animation: cursor 1s steps(1) infinite; }
   @keyframes cursor { 50% { opacity: 0; } }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
+}
+
+/* Safari places its volume and full-screen controls at the top, above the picture. */
+@supports (-webkit-nbsp-mode: space) {
+  #viewer video.with-captions {
+    --controls: 3.5rem;
+    --film: min(96vw, 100rem, calc((var(--view) - var(--controls)) * 16 / 11));
+    height: calc(var(--film) * 11 / 16 + var(--controls));
+  }
+  #viewer video.with-captions::-webkit-media-text-track-container {
+    height: calc((100% - var(--controls)) * .64) !important;
+    translate: 0 var(--controls);
+  }
 }

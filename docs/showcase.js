@@ -13,7 +13,7 @@
     deck.dataset.current = index;
     windows.forEach((item, i) => {
       item.dataset.pos = i - index;
-      item.classList.remove("adjusted");
+      item.classList.remove("adjusted", "raised");
       item.querySelector(".shots").inert = i !== index;
       item.querySelector(".bring").hidden = i === index;
     });
@@ -28,14 +28,22 @@
 
   windows.forEach((item, i) => {
     const divider = item.querySelector("input");
+    let held;
     // A moved divider is followed at once. Only a change of window animates the light side.
     divider.addEventListener("input", () => {
       item.classList.add("adjusted");
       item.style.setProperty("--split", divider.value + "%");
     });
+    // A finger that scrolls the page from here has moved the divider first, so put it back.
+    divider.addEventListener("pointerdown", () => { held = divider.value; });
+    divider.addEventListener("pointercancel", () => {
+      divider.value = held;
+      divider.dispatchEvent(new Event("input"));
+    });
     divider.hidden = false;
-    item.querySelector(".bring").addEventListener("click", () => {
+    item.querySelector(".bring").addEventListener("click", event => {
       show(i);
+      if (event.detail) item.classList.add("raised");
       divider.focus({ preventScroll: true });
     });
   });

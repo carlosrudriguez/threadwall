@@ -133,8 +133,9 @@ function featureExplorer() {
     if (isControl) target.focus({ preventScroll: true });
     else if (link.matches(".onward")) target.querySelector("h3").focus({ preventScroll: true });
     const place = isControl ? target : stage;
+    const head = one(".masthead").offsetHeight;
     const { top, bottom } = place.getBoundingClientRect();
-    if (isControl ? top < 0 || bottom > innerHeight : top < 0 || top > innerHeight / 2) {
+    if (top < head || (isControl ? bottom > innerHeight : top > innerHeight / 2)) {
       place.scrollIntoView({ block: isControl ? "center" : "start" });
     }
   }
@@ -196,16 +197,19 @@ function featureExplorer() {
     search();
   });
   complete.addEventListener("toggle", listEverything, { once: true });
+  // Show the topic before the browser looks for it. It restores the position itself on Back and Forward.
+  window.navigation?.addEventListener("navigate", event => {
+    const target = event.hashChange && event.navigationType !== "traverse" && inStage(new URL(event.destination.url));
+    if (target) show(target);
+  });
   addEventListener("hashchange", () => {
     const target = inStage(location);
     if (target) show(target);
   });
 
-  const linked = inStage(location);
-  show(linked || one(".goal"));
+  show(inStage(location) || one(".goal"));
   explorer.classList.add("live");
   one(".finder").hidden = complete.hidden = false;
-  if (linked) linked.scrollIntoView();
 }
 
 // The main buttons fetch the ZIP for the visitor's system, then show the steps. Without a match they lead to the list.
@@ -227,6 +231,7 @@ function mediaViewer() {
   if (!dialog.showModal) return;
   const viewer = one("#viewer");
   const zoom = one("#zoom");
+  let opener;
 
   function toggleZoom(event) {
     const image = viewer.querySelector("img");
@@ -273,6 +278,7 @@ function mediaViewer() {
 
   function open(link) {
     clear();
+    opener = link;
     const film = link.dataset.film;
     const isBoard = link.hasAttribute("data-board");
     const media = document.createElement(film ? "video" : "img");
@@ -323,10 +329,23 @@ function mediaViewer() {
     if (event.target === dialog) dialog.close();
   });
   // The close event arrives late, so a reopened viewer must keep its new media.
-  dialog.addEventListener("close", () => { if (!dialog.open) clear(); });
+  // Safari does not focus a link that is clicked, so it has nothing to return to. No ring, as after any click.
+  dialog.addEventListener("close", () => {
+    if (dialog.open) return;
+    clear();
+    if (document.activeElement !== opener) opener.focus({ preventScroll: true, focusVisible: false });
+  });
+}
+
+// The page is much shorter once its parts are set up, so a linked section has moved. Go to it again.
+// After a reload, or on a return from another page, the browser restores the position itself.
+function followAddress() {
+  const returning = ["reload", "back_forward"].includes(performance.getEntriesByType("navigation")[0]?.type);
+  if (!returning) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
 
 walkthrough();
 featureExplorer();
 downloads();
 mediaViewer();
+addEventListener("DOMContentLoaded", followAddress);

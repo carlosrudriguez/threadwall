@@ -81,7 +81,11 @@
 /* A narrow frame keeps the two middle columns, like the board's own Working and review only. */
 @container (max-width: 40rem) {
   .demo { grid-template-columns: repeat(2, minmax(0, 1fr)); aspect-ratio: 1; font-size: 2.85cqw; }
-  [data-lane=todo], [data-lane=settled] { display: none; }
+  [data-lane=todo], [data-lane=settled], .project { display: none; }
+}
+/* Without JavaScript the board has no cards, and the screenshot in the page takes its place. */
+@media (scripting: none) {
+  .demo { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .demo:not(.paused) [data-state=working] .status::before { animation: turn 6s linear infinite; }
