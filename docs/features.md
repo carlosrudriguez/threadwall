@@ -9,7 +9,7 @@ Threadwall is an unofficial board for T3 Code desktop. It brings work into one v
 | Status | Entries | Meaning |
 | --- | ---: | --- |
 | 1.1.1 | 102 | In the 1.1.1 release |
-| Unreleased | 54 | On `main`, and not in any release yet |
+| 2.0.0 | 54 | First released in 2.0.0 |
 
 There are 156 entries in 13 areas. Related entries can describe parts of one feature. The status belongs to the original feature, and **On `main`** marks an unreleased addition to a released one. Keyboard pairs show macOS first, then Windows and Linux. What you can do with a thread also depends on T3’s connection and permissions.
 
@@ -19,14 +19,14 @@ References never change or get reused. New entries take the next number in their
 
 | Ref | Feature or control | What it does | Status |
 | --- | --- | --- |
-| 1.1 | **Board as home** | The board fills the window by default. First-run setup and direct links still open normally. On `main`, it can reopen in Map when an orchestrator is available. | 1.1.1 |
+| 1.1 | **Board as home** | The board fills the window by default. First-run setup and direct links still open normally. It can reopen in Map when an orchestrator is available. | 1.1.1 |
 | 1.2 | **Threadwall in the sidebar** | The four-card icon opens the board and enables it if needed. The entry stays highlighted while Threadwall is on. | 1.1.1 |
 | 1.3 | **Collapsed sidebar** | At 768 px and above, the icon sits beside the sidebar toggle where available. An open conversation has its own Back button. | 1.1.1 |
 | 1.4 | **Exit Threadwall** | The button restores the usual T3 Code home. Switching off during a conversation leaves the conversation open. | 1.1.1 |
 | 1.5 | **⌥⌘K / Ctrl+Alt+K** | Turns Threadwall on or off from the board or a conversation. The shortcut rests in Settings, setup, terminals, previews, menus, and dialogs. | 1.1.1 |
 | 1.6 | **Command palette** | Open Threadwall and Exit Threadwall control the same setting. Searching for “kanban” finds the board. | 1.1.1 |
 | 1.7 | **Open a thread or draft** | Selecting a card opens the full T3 conversation or composer. The sidebar returns at its saved width and open or collapsed state. | 1.1.1 |
-| 1.8 | **Back to Threadwall** | Back, the sidebar entry, or Esc restores the board with search, filters, order, scroll, and loaded history intact. On `main`, returning to Map keeps its selection and scroll position. | 1.1.1 |
+| 1.8 | **Back to Threadwall** | Back, the sidebar entry, or Esc restores the board with search, filters, order, scroll, and loaded history intact. Returning to Map keeps its selection and scroll position. | 1.1.1 |
 | 1.9 | **Context-sensitive Esc** | T3 gets the first chance to stop a run or close Find, menus, and other overlays. Terminals, side chats, and other fields keep their own keys. | 1.1.1 |
 | 1.10 | **Settings and other pages** | Settings opens over the board. Other T3 pages use the usual full window. Thread shortcuts remain available on the board, where the sidebar toggle is hidden. | 1.1.1 |
 
@@ -77,7 +77,7 @@ Source: [Toolbar.tsx](../src/Toolbar.tsx) · [ThreadCard.tsx](../src/ThreadCard.
 
 | Ref | Feature or control | What it does | Status |
 | --- | --- | --- |
-| 4.1 | **Search threads** | Press `/` to search titles, projects, machines, branches, providers, statuses, excerpts, or progress. On `main`, Map hides search and ignores `/`. | 1.1.1 |
+| 4.1 | **Search threads** | Press `/` to search titles, projects, machines, branches, providers, statuses, excerpts, or progress. Map hides search and ignores `/`. | 1.1.1 |
 | 4.2 | **Clear search** | Esc in a populated search field or the clear button removes the query and keeps the other filters. | 1.1.1 |
 | 4.3 | **Older title search** | T3 looks up older settled titles on connected machines. A notice explains delays or local-only results. Search excludes full transcripts. | 1.1.1 |
 | 4.4 | **Project menu** | Choose All projects or one project. Machine names, paths, or identifiers distinguish projects with identical names. | 1.1.1 |
@@ -104,16 +104,16 @@ Source: [Toolbar.tsx](../src/Toolbar.tsx) · [model.ts](../src/model.ts) · [use
 
 | Ref | Feature or control | What it does | Status |
 | --- | --- | --- |
-| 5.1 | **Next thread or N** | Takes urgent Review items before unread results and expired reminders. On `main`, Next thread and N work in Map too, using the same filtered queue. | 1.1.1 |
+| 5.1 | **Next thread or N** | Takes urgent Review items before unread results and expired reminders. Next thread and N work in Map too, using the same filtered queue. | 1.1.1 |
 | 5.2 | **One visit per cycle** | Visits each eligible thread before wrapping. Changing the search, project, or quick filter starts a new cycle. A target beyond the first page is revealed on return. | 1.1.1 |
-| 5.3 | **Next in a conversation** | Continues the board’s cycle without returning to the board. Opening a thread by another route also counts as a visit. | Unreleased |
-| 5.4 | **⌥⌘J / Ctrl+Alt+J** | Opens the next waiting thread from a conversation, including from the main composer. Typed text stays as a draft. Other fields and overlays retain their keys. | Unreleased |
-| 5.5 | **Waiting count** | Next excludes the open thread, shows 99+ for long queues, and stays in place but inactive at zero. It never approves, replies, or settles. | Unreleased |
-| 5.6 | **Active filters in the conversation** | The conversation header names the filters narrowing Next. Select the notice to clear them and focus Next. Narrow windows keep the names in a tooltip. Map has its own control (13.21). | Unreleased |
-| 5.7 | **Review sections** | Splits Review into counted sections before grouping by project. Empty headings disappear. Switching sections off restores one list. | Unreleased |
-| 5.8 | **Needs you** | Keeps urgent decisions and exceptions together at the top of Review. This section cannot be folded. | Unreleased |
-| 5.9 | **New** | Collects unread outcomes and reminders that have woken, below urgent work. This section stays open. | Unreleased |
-| 5.10 | **Seen** | Groups reviewed outcomes. Folding hides all of them and shows the hidden count. A search or quick filter opens the section temporarily. | Unreleased |
+| 5.3 | **Next in a conversation** | Continues the board’s cycle without returning to the board. Opening a thread by another route also counts as a visit. | 2.0.0 |
+| 5.4 | **⌥⌘J / Ctrl+Alt+J** | Opens the next waiting thread from a conversation, including from the main composer. Typed text stays as a draft. Other fields and overlays retain their keys. | 2.0.0 |
+| 5.5 | **Waiting count** | Next excludes the open thread, shows 99+ for long queues, and stays in place but inactive at zero. It never approves, replies, or settles. | 2.0.0 |
+| 5.6 | **Active filters in the conversation** | The conversation header names the filters narrowing Next. Select the notice to clear them and focus Next. Narrow windows keep the names in a tooltip. Map has its own control (13.21). | 2.0.0 |
+| 5.7 | **Review sections** | Splits Review into counted sections before grouping by project. Empty headings disappear. Switching sections off restores one list. | 2.0.0 |
+| 5.8 | **Needs you** | Keeps urgent decisions and exceptions together at the top of Review. This section cannot be folded. | 2.0.0 |
+| 5.9 | **New** | Collects unread outcomes and reminders that have woken, below urgent work. This section stays open. | 2.0.0 |
+| 5.10 | **Seen** | Groups reviewed outcomes. Folding hides all of them and shows the hidden count. A search or quick filter opens the section temporarily. | 2.0.0 |
 
 Source: [Toolbar.tsx](../src/Toolbar.tsx) · [Home.tsx](../src/Home.tsx) · [Integration.tsx](../src/Integration.tsx) · [model.ts](../src/model.ts) · [panel.mjs](../tests/panel.mjs) · [map.mjs](../tests/map.mjs)
 
@@ -121,12 +121,12 @@ Source: [Toolbar.tsx](../src/Toolbar.tsx) · [Home.tsx](../src/Home.tsx) · [Int
 
 | Ref | Feature or control | What it does | Status |
 | --- | --- | --- |
-| 6.1 | **Snoozed under To do** | Slim rows list snoozed threads by next wake time, even while work continues. Indefinite snoozes come last. Show … more expands long lists. | Unreleased |
-| 6.2 | **Wake details** | Shows time remaining, the project, status, and a local wake time or “until you wake it”. A limited thread can show whether it resumes or returns to Review. | Unreleased |
-| 6.3 | **Fold Snoozed** | The folded heading shows the hidden count and next timed wake. Collapsing To do retains a separate snoozed count. | Unreleased |
-| 6.4 | **Search snoozed work** | A text search, including the word “snoozed”, can reveal sleeping rows. Quick filters and Working and review only hide them. | Unreleased |
-| 6.5 | **Separate counts** | Snoozed rows stay out of the normal To do total, quick filters, provider rings, and the Next queue. | Unreleased |
-| 6.6 | **Open or wake** | Open a row to visit the conversation, or choose Wake from its T3 menu to end the snooze. Rows have no drag or move menu. T3 handles timed and early wakes. | Unreleased |
+| 6.1 | **Snoozed under To do** | Slim rows list snoozed threads by next wake time, even while work continues. Indefinite snoozes come last. Show … more expands long lists. | 2.0.0 |
+| 6.2 | **Wake details** | Shows time remaining, the project, status, and a local wake time or “until you wake it”. A limited thread can show whether it resumes or returns to Review. | 2.0.0 |
+| 6.3 | **Fold Snoozed** | The folded heading shows the hidden count and next timed wake. Collapsing To do retains a separate snoozed count. | 2.0.0 |
+| 6.4 | **Search snoozed work** | A text search, including the word “snoozed”, can reveal sleeping rows. Quick filters and Working and review only hide them. | 2.0.0 |
+| 6.5 | **Separate counts** | Snoozed rows stay out of the normal To do total, quick filters, provider rings, and the Next queue. | 2.0.0 |
+| 6.6 | **Open or wake** | Open a row to visit the conversation, or choose Wake from its T3 menu to end the snooze. Rows have no drag or move menu. T3 handles timed and early wakes. | 2.0.0 |
 
 Source: [Sections.tsx](../src/Sections.tsx) · [Board.tsx](../src/Board.tsx) · [useThreadwall.ts](../src/useThreadwall.ts) · [offline.mjs](../tests/offline.mjs)
 
@@ -157,13 +157,13 @@ Source: [Board.tsx](../src/Board.tsx) · [model.ts](../src/model.ts) · [ThreadC
 | Ref | Feature or control | What it does | Status |
 | --- | --- | --- |
 | 8.1 | **Provider rings** | One ring appears per provider instance and environment represented in To do, Working, or Review. Drafts with a selected provider count. | 1.1.1 |
-| 8.2 | **Project scope** | Rings follow the selected project regardless of search, quick filters, folds, or pagination. Settled and sleeping cards are excluded. On `main`, Map retains these rings and their project scope. | 1.1.1 |
+| 8.2 | **Project scope** | Rings follow the selected project regardless of search, quick filters, folds, or pagination. Settled and sleeping cards are excluded. Map retains these rings and their project scope. | 1.1.1 |
 | 8.3 | **Remaining allowance** | Shows the lowest applicable percentage across relevant models. Session and weekly windows take priority. Other reported plan limits are used if neither exists. | 1.1.1 |
 | 8.4 | **Low and missing readings** | Amber at 25% or less, red at 10% or less, dashed red at zero, and dotted when a reading is missing or expired. | 1.1.1 |
 | 8.5 | **Usage details** | Hover, focus with Tab, or tap for individual balances, bars, and reset countdowns. Esc closes the details. T3 supplies fresh readings after reset. | 1.1.1 |
-| 8.6 | **Resets in …** | Shows the reset T3 recorded for the limit that stopped a run, including in Compact cards. Settled cards and stops without a valid time omit it. | Unreleased |
-| 8.7 | **Resumes in …** | Shows when T3 plans to resume this run automatically, taking a longer snooze into account. Threadwall does not initiate the restart. | Unreleased |
-| 8.8 | **Reset time passed** | When the recorded time elapses, the card reports that fact without assuming the provider has lifted the limit. | Unreleased |
+| 8.6 | **Resets in …** | Shows the reset T3 recorded for the limit that stopped a run, including in Compact cards. Settled cards and stops without a valid time omit it. | 2.0.0 |
+| 8.7 | **Resumes in …** | Shows when T3 plans to resume this run automatically, taking a longer snooze into account. Threadwall does not initiate the restart. | 2.0.0 |
+| 8.8 | **Reset time passed** | When the recorded time elapses, the card reports that fact without assuming the provider has lifted the limit. | 2.0.0 |
 
 Source: [ProviderUsage.tsx](../src/ProviderUsage.tsx) · [useThreadwall.ts](../src/useThreadwall.ts) · [ThreadCard.tsx](../src/ThreadCard.tsx) · [production.mjs](../tests/production.mjs) · [Board.tsx](../src/Board.tsx)
 
@@ -172,12 +172,12 @@ Source: [ProviderUsage.tsx](../src/ProviderUsage.tsx) · [useThreadwall.ts](../s
 | Ref | Feature or control | What it does | Status |
 | --- | --- | --- |
 | 9.1 | **Threadwall switch** | Sets the board as home on this device and defaults to on. Changing it leaves Settings open. In 1.1.1 the switch sits under General → Sidebar. | 1.1.1 |
-| 9.2 | **Settings → Threadwall** | The page follows Appearance and includes the unofficial-project notice. Settings search recognises “kanban” and individual controls, including Route map. | Unreleased |
-| 9.3 | **Board switches** | Review sections, Snoozed threads, Provider usage, and Route map default to on. Each switch applies immediately and offers a reset once changed. | Unreleased |
-| 9.4 | **Saved view** | Remembers project, sorting, grouping, display options, folds, and manual positions. Search and quick filters last for the session. On `main`, it also remembers Columns or Map and the last orchestrator. | 1.1.1 |
+| 9.2 | **Settings → Threadwall** | The page follows Appearance and includes the unofficial-project notice. Settings search recognises “kanban” and individual controls, including Route map. | 2.0.0 |
+| 9.3 | **Board switches** | Review sections, Snoozed threads, Provider usage, and Route map default to on. Each switch applies immediately and offers a reset once changed. | 2.0.0 |
+| 9.4 | **Saved view** | Remembers project, sorting, grouping, display options, folds, and manual positions. Search and quick filters last for the session. It also remembers Columns or Map and the last orchestrator. | 1.1.1 |
 | 9.5 | **Storage feedback** | A failed switch change shows an error and keeps the old value. Unsaved board changes carry a warning that they will last only until reload. | 1.1.1 |
-| 9.6 | **Data boundaries** | Preferences exclude message text, titles, and searches. Threadwall uses T3’s connection without adding a server, account, or analytics. On `main`, it also reads plans written by agents, and remembers map choices and which threads are orchestrators. | 1.1.1 |
-| 9.7 | **Control of conversations** | T3 handles replies, approvals, and code review. Board moves never send prompts, grant permission, interrupt runs, or archive threads. On `main`, Orchestrator attaches instructions to a message you send. | 1.1.1 |
+| 9.6 | **Data boundaries** | Preferences exclude message text, titles, and searches. Threadwall uses T3’s connection without adding a server, account, or analytics. It also reads plans written by agents, and remembers map choices and which threads are orchestrators. | 1.1.1 |
+| 9.7 | **Control of conversations** | T3 handles replies, approvals, and code review. Board moves never send prompts, grant permission, interrupt runs, or archive threads. Orchestrator attaches instructions to a message you send. | 1.1.1 |
 
 Source: [Settings.tsx](../src/Settings.tsx) · [Integration.tsx](../src/Integration.tsx) · [model.ts](../src/model.ts) · [integrate.mjs](../scripts/integrate.mjs) · [offline.mjs](../tests/offline.mjs) · [orchestrators.ts](../src/orchestrators.ts) · [useRoutes.ts](../src/useRoutes.ts)
 
@@ -185,10 +185,10 @@ Source: [Settings.tsx](../src/Settings.tsx) · [Integration.tsx](../src/Integrat
 
 | Ref | Feature or control | What it does | Status |
 | --- | --- | --- |
-| 10.1 | **Arrow keys and Enter** | Arrows move through visible cards, skipping empty or folded columns. Enter opens a card. On `main`, arrows navigate Map and Enter first selects a card (13.17). | 1.1.1 |
+| 10.1 | **Arrow keys and Enter** | Arrows move through visible cards, skipping empty or folded columns. Enter opens a card. Arrows navigate Map and Enter first selects a card (13.17). | 1.1.1 |
 | 10.2 | **Keyboard focus** | Returning follows the last conversation. After a move or removal, focus follows the card, a neighbour, or the board. Programmatic focus avoids opening hover details. | 1.1.1 |
 | 10.3 | **Accessible labels and announcements** | Card labels include status cues. Accepted moves announce the destination and filtered position to screen readers. Live countdowns avoid repeated announcements. | 1.1.1 |
-| 10.4 | **Responsive controls** | Below 1,248 px quick filters take another row. Narrow windows shorten labels and allow sideways scrolling. On `main`, Map has a dedicated toolbar and scrolls within its own region. | 1.1.1 |
+| 10.4 | **Responsive controls** | Below 1,248 px quick filters take another row. Narrow windows shorten labels and allow sideways scrolling. Map has a dedicated toolbar and scrolls within its own region. | 1.1.1 |
 | 10.5 | **Independent scrolling** | Each column scrolls vertically on its own. Scrollbars stay visible during use and fade after 500 ms of inactivity. Reduced motion removes the fade. | 1.1.1 |
 | 10.6 | **Language** | The board’s own controls use English. Reused T3 content follows the host language where available. | 1.1.1 |
 
@@ -203,9 +203,9 @@ Source: [ThreadCard.tsx](../src/ThreadCard.tsx) · [Toolbar.tsx](../src/Toolbar.
 | 11.3 | **Threadwall Terminal** | Optional light and dark monochrome palettes with high-contrast text. | 1.1.1 |
 | 11.4 | **Threadwall Earth** | Optional light and dark palettes with warm sand, deep green tones, and amber accents. | 1.1.1 |
 | 11.5 | **Independent themes** | Settings → Appearance applies a theme across the app. The three optional themes work independently of the board and share fine lines, corner brackets, and subtle card scanlines. | 1.1.1 |
-| 11.6 | **Theme hooks** | Documented selectors target the board, columns, cards, and To do creation control. On `main`, additional selectors cover Map (11.8). | 1.1.1 |
-| 11.7 | **Section and snooze styling** | Dedicated selectors distinguish section headings and slim snoozed rows from ordinary cards. | Unreleased |
-| 11.8 | **Map styling** | Themes can target `.kb-map`, `.kb-map-card`, `.kb-map-line`, and `.kb-area`. Attributes give a card’s state, whether it has a thread, and whether it is on the critical route. | Unreleased |
+| 11.6 | **Theme hooks** | Documented selectors target the board, columns, cards, and To do creation control. Additional selectors cover Map (11.8). | 1.1.1 |
+| 11.7 | **Section and snooze styling** | Dedicated selectors distinguish section headings and slim snoozed rows from ordinary cards. | 2.0.0 |
+| 11.8 | **Map styling** | Themes can target `.kb-map`, `.kb-map-card`, `.kb-map-line`, and `.kb-area`. Attributes give a card’s state, whether it has a thread, and whether it is on the critical route. | 2.0.0 |
 
 Source: [core.css](../themes/source/core.css) · [spaceship.json](../themes/source/spaceship.json) · [terminal.json](../themes/source/terminal.json) · [earth.json](../themes/source/earth.json) · [guide.md](guide.md) · [themes.test.mjs](../tests/themes.test.mjs) · [map.css](../src/map.css) · [map.mjs](../tests/map.mjs)
 
@@ -228,59 +228,59 @@ Source: [INSTALL.md](../INSTALL.md) · [install.sh](../scripts/install.sh) · [i
 
 | Ref | Feature or control | What it does | Status |
 | --- | --- | --- |
-| 13.1 | **Route map setting** | On by default. Turning it off hides Map, the composer option, and badges. It stops new plan attachments, file reads, and map lookups while preserving saved choices. | Unreleased |
-| 13.2 | **Orchestrator** | Off initially. Mark a draft or thread in the prompt box. The control is hidden when Threadwall is off. With multiple models, it says “Choose one model to use Orchestrator”. | Unreleased |
-| 13.3 | **Route plan chip** | The next eligible message asks the agent to list all its work, including work on hold, before it starts the first thread, and to keep that list up to date. A tooltip explains the sent chip. | Unreleased |
-| 13.4 | **One accepted message** | Slash commands, messages without text, multi-model sends, and approval feedback go without the chip. It waits until T3 accepts an eligible message. Turn the option off and on to ask again. | Unreleased |
-| 13.5 | **Orchestrator badge** | Marked drafts and threads show a badge except in slim snoozed rows. A draft’s mark follows its first accepted message, including a slash command. | Unreleased |
-| 13.6 | **Local marks and map preferences** | The device keeps up to 200 records of marks, map views, and detected orchestrators. Choosing a view alone adds no mark. When space runs out, detected orchestrators that nobody marked go first. Save errors appear on screen. | Unreleased |
+| 13.1 | **Route map setting** | On by default. Turning it off hides Map, the composer option, and badges. It stops new plan attachments, file reads, and map lookups while preserving saved choices. | 2.0.0 |
+| 13.2 | **Orchestrator** | Off initially. Mark a draft or thread in the prompt box. The control is hidden when Threadwall is off. With multiple models, it says “Choose one model to use Orchestrator”. | 2.0.0 |
+| 13.3 | **Route plan chip** | The next eligible message asks the agent to list all its work, including work on hold, before it starts the first thread, and to keep that list up to date. A tooltip explains the sent chip. | 2.0.0 |
+| 13.4 | **One accepted message** | Slash commands, messages without text, multi-model sends, and approval feedback go without the chip. It waits until T3 accepts an eligible message. Turn the option off and on to ask again. | 2.0.0 |
+| 13.5 | **Orchestrator badge** | Marked drafts and threads show a badge except in slim snoozed rows. A draft’s mark follows its first accepted message, including a slash command. | 2.0.0 |
+| 13.6 | **Local marks and map preferences** | The device keeps up to 200 records of marks, map views, and detected orchestrators. Choosing a view alone adds no mark. When space runs out, detected orchestrators that nobody marked go first. Save errors appear on screen. | 2.0.0 |
 
 ### Read the route
 
 | Ref | Feature or control | What it does | Status |
 | --- | --- | --- |
-| 13.7 | **Map / Columns** | The button beside Next thread switches views. Returning to Columns restores the search, filters, and scroll position. The board shows Columns if no orchestrator qualifies. | Unreleased |
-| 13.8 | **When Map appears** | Marked threads and those that started at least two others qualify. This device remembers them after their helpers go idle, without adding a badge. Provider helpers, archived orchestrators, and hidden environments are excluded. | Unreleased |
-| 13.9 | **Orchestrator menu** | Switches between plans, listing unfinished orchestrators first and newest first within each group. Each entry shows its project and whether it is settled. | Unreleased |
-| 13.10 | **Progress and Open orchestrator** | Counts the plan’s threads and steps, and shows a bar of settled, working, review, to do, not found, and unchecked items. When one thread has several items, the line says so. Open orchestrator opens the coordinating conversation. | Unreleased |
-| 13.11 | **Where to start** | Says how many items need you and names the first: requests, then whatever holds up the most work. Select the name to find its card. It also counts the threads, steps, or items that can start now. Snoozed work is left out. | Unreleased |
-| 13.12 | **Now, Next, 3, 4…** | Columns run from left to right, and their headings stay in view. Now has no unfinished prerequisites. Dashed arrows show dependencies. Long links stay faint until highlighted. | Unreleased |
-| 13.13 | **Critical route** | The first row shows the longest unfinished chain and its remaining item count. A tooltip explains the term. Full time estimates can break ties. The map says when other chains are equally long. A dependency loop prevents a critical route. | Unreleased |
-| 13.14 | **Live card states** | Shows T3’s live status, including threads on linked computers. Flags snoozed work, unfinished prerequisites, and early starts. | Unreleased |
+| 13.7 | **Map / Columns** | The button beside Next thread switches views. Returning to Columns restores the search, filters, and scroll position. The board shows Columns if no orchestrator qualifies. | 2.0.0 |
+| 13.8 | **When Map appears** | Marked threads and those that started at least two others qualify. This device remembers them after their helpers go idle, without adding a badge. Provider helpers, archived orchestrators, and hidden environments are excluded. | 2.0.0 |
+| 13.9 | **Orchestrator menu** | Switches between plans, listing unfinished orchestrators first and newest first within each group. Each entry shows its project and whether it is settled. | 2.0.0 |
+| 13.10 | **Progress and Open orchestrator** | Counts the plan’s threads and steps, and shows a bar of settled, working, review, to do, not found, and unchecked items. When one thread has several items, the line says so. Open orchestrator opens the coordinating conversation. | 2.0.0 |
+| 13.11 | **Where to start** | Says how many items need you and names the first: requests, then whatever holds up the most work. Select the name to find its card. It also counts the threads, steps, or items that can start now. Snoozed work is left out. | 2.0.0 |
+| 13.12 | **Now, Next, 3, 4…** | Columns run from left to right, and their headings stay in view. Now has no unfinished prerequisites. Dashed arrows show dependencies. Long links stay faint until highlighted. | 2.0.0 |
+| 13.13 | **Critical route** | The first row shows the longest unfinished chain and its remaining item count. A tooltip explains the term. Full time estimates can break ties. The map says when other chains are equally long. A dependency loop prevents a critical route. | 2.0.0 |
+| 13.14 | **Live card states** | Shows T3’s live status, including threads on linked computers. Flags snoozed work, unfinished prerequisites, and early starts. | 2.0.0 |
 
 ### Select, open, and track items
 
 | Ref | Feature or control | What it does | Status |
 | --- | --- | --- |
-| 13.15 | **Select a card** | Highlights what the selection needs and what it holds up, and describes it in words. Esc, Show all, or a second click clears it. | Unreleased |
-| 13.16 | **Open thread** | Opens the linked conversation. A stack with multiple threads offers a menu. Double-click opens a single linked thread. Items without a thread have no Open button. | Unreleased |
-| 13.17 | **Map keyboard controls** | Arrows move within a step or to the nearest card in an adjacent step. Enter selects, then opens a single linked thread on the second press. | Unreleased |
-| 13.18 | **Stacked cards** | Three or more similar items can share a card with a “+ … more” count. Critical-route cards stay separate. Threads and steps never share a stack, nor do items with different states, so no request is hidden. | Unreleased |
-| 13.19 | **Not linked to unfinished work** | Lists unfinished items with no remaining dependencies or dependants. They can still be ready. | Unreleased |
-| 13.20 | **Settled items** | Select the settled count beside or below the map to see finished items. Those with a message icon open their thread. | Unreleased |
-| 13.21 | **Filters on the map** | The toolbar names the search, project, and quick filter still narrowing Next. Select the notice to clear them all. The plan itself spans the orchestrator’s projects. | Unreleased |
-| 13.22 | **Decisions and shared threads** | A dedicated thread determines its item’s status. The agent can mark decisions, other steps without a thread, and shared-thread items done in the plan. Completed T3 helpers count as settled. | Unreleased |
+| 13.15 | **Select a card** | Highlights what the selection needs and what it holds up, and describes it in words. Esc, Show all, or a second click clears it. | 2.0.0 |
+| 13.16 | **Open thread** | Opens the linked conversation. A stack with multiple threads offers a menu. Double-click opens a single linked thread. Items without a thread have no Open button. | 2.0.0 |
+| 13.17 | **Map keyboard controls** | Arrows move within a step or to the nearest card in an adjacent step. Enter selects, then opens a single linked thread on the second press. | 2.0.0 |
+| 13.18 | **Stacked cards** | Three or more similar items can share a card with a “+ … more” count. Critical-route cards stay separate. Threads and steps never share a stack, nor do items with different states, so no request is hidden. | 2.0.0 |
+| 13.19 | **Not linked to unfinished work** | Lists unfinished items with no remaining dependencies or dependants. They can still be ready. | 2.0.0 |
+| 13.20 | **Settled items** | Select the settled count beside or below the map to see finished items. Those with a message icon open their thread. | 2.0.0 |
+| 13.21 | **Filters on the map** | The toolbar names the search, project, and quick filter still narrowing Next. Select the notice to clear them all. The plan itself spans the orchestrator’s projects. | 2.0.0 |
+| 13.22 | **Decisions and shared threads** | A dedicated thread determines its item’s status. The agent can mark decisions, other steps without a thread, and shared-thread items done in the plan. Completed T3 helpers count as settled. | 2.0.0 |
 
 ### Explore areas and keep the plan current
 
 | Ref | Feature or control | What it does | Status |
 | --- | --- | --- |
-| 13.23 | **By area / Whole plan** | With at least two areas, plans over 60 unfinished items open By area. Each orchestrator remembers your choice. Counts can change without switching views. | Unreleased |
-| 13.24 | **Area rows** | Shows each area’s settled and total counts, with a dot for each unfinished item at its step. Items in review have square dots. A tooltip counts every state. The “Other” row collects items without an area. | Unreleased |
-| 13.25 | **One area in detail** | Select an area to see its work, direct prerequisites, and the full critical route. Similar items from another area can share a card that names the area and counts its threads or steps. | Unreleased |
-| 13.26 | **Plan updates** | While Map is visible, updates to its orchestrator trigger a reread at most every five seconds. If a read fails or the file is malformed or gone, the last valid plan stays until the app reloads. | Unreleased |
-| 13.27 | **Plan and connection notices** | Explains missing, invalid, or unreadable plans, skipped entries, and loops. “Thread not found” means that no connected computer has the thread. “Could not be checked” means that a computer gave no clear answer. Failed checks are repeated on reconnection. | Unreleased |
-| 13.28 | **Ask for a plan or an update** | Ask for a plan when there is none. Ask for an update when the plan is invalid, gone, out of date, circular, or lacks two or more unfinished threads. Turn on Orchestrator can appear instead if the option is off. Your next eligible message carries the request. Offers wait while the orchestrator works. | Unreleased |
+| 13.23 | **By area / Whole plan** | With at least two areas, plans over 60 unfinished items open By area. Each orchestrator remembers your choice. Counts can change without switching views. | 2.0.0 |
+| 13.24 | **Area rows** | Shows each area’s settled and total counts, with a dot for each unfinished item at its step. Items in review have square dots. A tooltip counts every state. The “Other” row collects items without an area. | 2.0.0 |
+| 13.25 | **One area in detail** | Select an area to see its work, direct prerequisites, and the full critical route. Similar items from another area can share a card that names the area and counts its threads or steps. | 2.0.0 |
+| 13.26 | **Plan updates** | While Map is visible, updates to its orchestrator trigger a reread at most every five seconds. If a read fails or the file is malformed or gone, the last valid plan stays until the app reloads. | 2.0.0 |
+| 13.27 | **Plan and connection notices** | Explains missing, invalid, or unreadable plans, skipped entries, and loops. “Thread not found” means that no connected computer has the thread. “Could not be checked” means that a computer gave no clear answer. Failed checks are repeated on reconnection. | 2.0.0 |
+| 13.28 | **Ask for a plan or an update** | When the orchestrator rests, request a missing plan or an update for a lost, invalid, outdated, or circular plan, or one missing at least two unfinished threads. Your next eligible message carries the request. A detected thread with no plan can offer Turn on Orchestrator even while it works. | 2.0.0 |
 
 ### Threads, steps, and moves
 
 | Ref | Feature or control | What it does | Status |
 | --- | --- | --- |
-| 13.29 | **Threads and steps** | A solid card with a message icon has a thread you can open. A hollow, dashed card has none. Planned steps say “no thread”. | Unreleased |
-| 13.30 | **Plan date** | Shows when the agent last updated the plan. Warns that it may be out of date if the orchestrator finished a turn more than 30 minutes later, or if the plan has no date. | Unreleased |
-| 13.31 | **Cancel a request** | Takes back a waiting Route plan chip and keeps the map. A badge added only by that request goes too. Cancel is hidden while an agent without a plan still needs its first instructions. | Unreleased |
-| 13.32 | **Moves from the board** | Moving a card between To do and Review also changes it on the map, which says “Moved to To do” or “Moved to Review”. Work that depends on it still waits until the thread settles. | Unreleased |
-| 13.33 | **Moves between computers** | When T3 moves a thread to another computer, its Orchestrator choice and map follow. The next eligible message asks the agent for a plan again, because the old file stays behind. | Unreleased |
+| 13.29 | **Threads and steps** | A solid card with a message icon has a thread you can open. A hollow, dashed card has none. Planned steps say “no thread”. | 2.0.0 |
+| 13.30 | **Plan date** | Shows when the agent last updated the plan. For a readable plan with unfinished work and a known completed turn, a warning appears if the date is missing or the turn ended more than 30 minutes after the update. | 2.0.0 |
+| 13.31 | **Cancel a request** | Takes back a waiting Route plan chip and keeps the map. A badge added only by that request goes too. Cancel is hidden while an agent without a plan still needs its first instructions. | 2.0.0 |
+| 13.32 | **Moves from the board** | Moving a card between To do and Review also changes it on the map, which says “Moved to To do” or “Moved to Review”. Work that depends on it still waits until the thread settles. | 2.0.0 |
+| 13.33 | **Moves between computers** | When T3 moves a thread to another computer, its Orchestrator choice and map follow. The next eligible message asks the agent for a plan again, because the old file stays behind. | 2.0.0 |
 
 Source: [OrchestratorToggle.tsx](../src/OrchestratorToggle.tsx) · [orchestrators.ts](../src/orchestrators.ts) · [plan.ts](../src/plan.ts) · [Settings.tsx](../src/Settings.tsx) · [ThreadCard.tsx](../src/ThreadCard.tsx) · [integrate.mjs](../scripts/integrate.mjs) · [Board.tsx](../src/Board.tsx) · [Toolbar.tsx](../src/Toolbar.tsx) · [RouteMap.tsx](../src/RouteMap.tsx) · [useRoutes.ts](../src/useRoutes.ts) · [routeGraph.ts](../src/routeGraph.ts) · [mapLayout.ts](../src/mapLayout.ts) · [AreaOverview.tsx](../src/AreaOverview.tsx) · [map.css](../src/map.css) · [map.mjs](../tests/map.mjs) · [plan.test.mjs](../tests/plan.test.mjs) · [route.test.mjs](../tests/route.test.mjs) · [guide.md](guide.md)
 

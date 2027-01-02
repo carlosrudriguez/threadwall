@@ -1,0 +1,101 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.500
+A thread shows its latest run.
+
+00:00:02.500 --> 00:00:05.550
+Four columns show the board at a glance.
+
+00:00:05.550 --> 00:00:09.000
+To do holds drafts and planned work.
+
+00:00:09.000 --> 00:00:11.000
+A running thread moves to Working.
+
+00:00:11.000 --> 00:00:13.380
+The card shows the current task.
+
+00:00:13.380 --> 00:00:16.300
+Finished work stays in Review.
+
+00:00:16.300 --> 00:00:18.400
+The build ran for two minutes.
+
+00:00:18.400 --> 00:00:20.280
+Review the result before settling.
+
+00:00:20.280 --> 00:00:23.000
+Drag a finished card into Settled.
+
+00:00:23.000 --> 00:00:25.000
+Settling updates the thread in T3.
+
+00:00:25.000 --> 00:00:27.830
+Map shows the selected plan.
+
+00:00:27.830 --> 00:00:30.150
+One step has no thread.
+
+00:00:30.150 --> 00:00:33.000
+Select the migration to follow
+its dependencies.
+
+00:00:33.000 --> 00:00:35.400
+Arrows connect dependent steps.
+
+00:00:35.400 --> 00:00:37.300
+The index waits for the migration.
+
+00:00:37.300 --> 00:00:39.000
+Green means ready to start.
+
+00:00:39.000 --> 00:00:41.550
+The live thread now shows Working.
+
+00:00:41.550 --> 00:00:43.550
+By area shows six parts of the plan.
+
+00:00:43.550 --> 00:00:45.000
+Select CLI to see its tasks.
+
+00:00:45.000 --> 00:00:46.700
+Select a project.
+
+00:00:46.700 --> 00:00:49.600
+Press / to focus search.
+Clear it to see more cards.
+
+00:00:49.600 --> 00:00:52.050
+Approvals shows only pending approvals.
+
+00:00:52.050 --> 00:00:54.550
+Select the filter again to clear it.
+
+00:00:54.550 --> 00:00:56.650
+Open View and select Group by project.
+
+00:00:56.650 --> 00:00:58.600
+Threads stay in their own columns.
+
+00:00:58.600 --> 00:01:01.000
+Each project has a heading.
+
+00:01:01.000 --> 00:01:03.320
+Next thread follows the board filters.
+
+00:01:03.320 --> 00:01:05.290
+Codex has 91% left this week.
+
+00:01:05.290 --> 00:01:07.120
+Claude has 57% left this week.
+
+00:01:07.120 --> 00:01:10.020
+Appearance changes the whole board.
+
+00:01:10.020 --> 00:01:12.000
+The board fills the window.
+
+00:01:12.000 --> 00:01:15.000
+Unofficial project.
+threadwall.carlosrodriguez.mx
+

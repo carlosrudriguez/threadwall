@@ -12,18 +12,20 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#000000">
   <title>Threadwall · A kanban board for coding agents</title>
-  <meta name="description" content="Threadwall is an unofficial kanban board for T3 Code desktop. Follow your coding agents, check provider limits, and review threads across projects.">
+  <meta name="description" content="Threadwall is an unofficial kanban board for T3 Code desktop. Follow your coding agents across projects, and see what each thread is waiting for on a route map.">
   <link rel="canonical" href="https://threadwall.carlosrodriguez.mx/">
   <meta property="og:title" content="Threadwall · Watch your agents work. Step in where it matters.">
   <meta property="og:type" content="website">
   <meta property="og:description" content="An unofficial kanban board for T3 Code desktop. See which agents are working and which threads need you.">
   <meta property="og:url" content="https://threadwall.carlosrodriguez.mx/">
-  <meta property="og:image" content="https://threadwall.carlosrodriguez.mx/images/reveal.jpg">
-  <meta property="og:image:alt" content="A close look at the Threadwall board in Terminal Dark.">
+  <meta property="og:image" content="https://threadwall.carlosrodriguez.mx/images/tw2-web-social.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Threadwall board at an angle, with coding threads in To do, Working, Review, and Settled.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="images/threadwall.svg">
-  <link rel="stylesheet" href="site.css?v=2">
-  <script src="site.js?v=3" defer></script>
+  <link rel="stylesheet" href="site.css?v=5">
+  <script src="site.js?v=6" defer></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -32,7 +34,8 @@
       <a class="brand" href="#top"><img src="images/threadwall.svg" alt="" width="30" height="30">Threadwall</a>
       <nav aria-label="Main">
         <a href="#board">Board</a>
-        <a href="#tour"><span class="wide-label">How it works</span><span class="short-label">Tour</span></a>
+        <a href="#tour">How it works</a>
+        <a href="#features">Features</a>
         <a href="#films">Films</a>
         <a class="repo" href="https://github.com/carlosrudriguez/threadwall">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
@@ -42,16 +45,17 @@
   <main id="main">
     <section class="hero" aria-labelledby="intro">
       <div class="wrap">
-        <img class="hero-shot" src="images/working.webp" width="1920" height="1080" fetchpriority="high" alt="">
+        <img class="hero-shot" src="images/tw2-web-hero.webp" width="1920" height="1080" fetchpriority="high" alt="">
         <div class="hero-copy">
           <h1 id="intro">Watch your agents work.<br><span>Step in where it matters.</span></h1>
-          <p>Threadwall is an unofficial kanban board for coding agents in T3 Code desktop.</p>
+          <p>Threadwall is an unofficial custom frontend for T3 Code desktop that helps you organise threads and orchestration.</p>
           <div class="actions">
             <a class="button primary" href="#download"><span aria-hidden="true">↓</span> Download</a>
-            <a class="button" href="reveal.mp4" data-film="From draft to Settled">
-              <span class="play" aria-hidden="true">▶</span> Watch demo <time datetime="PT35S">0:35</time>
+            <a class="button" href="reveal.mp4" data-film="Threadwall in 30 seconds" data-poster="images/tw2-web-poster-reveal.webp">
+              <span class="play" aria-hidden="true">▶</span> Watch demo <time datetime="PT30S">0:30</time>
             </a>
           </div>
+          <a class="text-link" href="#route-map">New in 2.0.0: Route map <span aria-hidden="true">↓</span></a>
         </div>
       </div>
     </section>
@@ -60,35 +64,35 @@
       <div class="tools">
         <div class="choices" aria-label="Preview a theme" role="group">
           <span class="label">Theme</span>
-          <a href="images/terminal-dark.png" data-light="images/terminal-light.png" aria-current="true">Terminal</a>
-          <a href="images/spaceship-dark.png" data-light="images/spaceship-light.png">Spaceship</a>
-          <a href="images/earth-dark.png" data-light="images/earth-light.png">Earth</a>
-          <a href="images/stock-dark.png">Stock</a>
+          <a href="images/tw2-web-terminal-dark.webp" data-light="images/tw2-web-terminal-light.webp" aria-current="true">Terminal</a>
+          <a href="images/tw2-web-spaceship-dark.webp" data-light="images/tw2-web-spaceship-light.webp">Spaceship</a>
+          <a href="images/tw2-web-earth-dark.webp" data-light="images/tw2-web-earth-light.webp">Earth</a>
+          <a href="images/tw2-web-stock-dark.webp">Stock</a>
         </div>
         <div class="modes" role="group" aria-label="Screenshot appearance" hidden>
           <button type="button" aria-pressed="true">Dark</button>
           <button type="button" aria-pressed="false">Light</button>
         </div>
-        <a class="expand" href="images/terminal-dark.png" data-image="Terminal · Dark">Enlarge <span aria-hidden="true">↗</span></a>
+        <a class="expand" href="images/tw2-web-terminal-dark.webp" data-image="Terminal · Dark">Enlarge <span aria-hidden="true">↗</span></a>
       </div>
       <figure>
         <div class="screen frame">
-          <a href="images/terminal-dark.png" data-image="Terminal · Dark" aria-label="Enlarge board screenshot">
-            <img src="images/terminal-dark.png" width="2880" height="1520" fetchpriority="high"
-              alt="Codex and Claude usage rings above two planned threads, two agents working, three threads in Review, and two settled threads.">
+          <a href="images/tw2-web-terminal-dark.webp" data-image="Terminal · Dark" aria-label="Enlarge board screenshot">
+            <img src="images/tw2-web-terminal-dark.webp" width="2880" height="2240" fetchpriority="high"
+              alt="Codex and Claude usage rings above a busy board of coding threads: 39 in To do, 15 in Working, 21 in Review, and 23 in Settled. Nine threads need you, including failed runs, usage limits, approvals, and questions.">
           </a>
         </div>
         <figcaption>
           <span aria-live="polite" id="appearance">Terminal · Dark</span>
-          <span class="wide-label">Demo board with fictional threads</span>
+          <span class="wide-label">Demo board with fictional coding threads</span>
           <span class="short-label">Tap to explore</span>
         </figcaption>
       </figure>
       <noscript>
         Light screenshots
-        <a href="images/terminal-light.png">Terminal</a> ·
-        <a href="images/spaceship-light.png">Spaceship</a> ·
-        <a href="images/earth-light.png">Earth</a>
+        <a href="images/tw2-web-terminal-light.webp">Terminal</a> ·
+        <a href="images/tw2-web-spaceship-light.webp">Spaceship</a> ·
+        <a href="images/tw2-web-earth-light.webp">Earth</a>
       </noscript>
     </section>
 
@@ -101,91 +105,1007 @@
       <div class="steps" id="tour-steps">
         <article>
           <h3>To do</h3>
-          <p>Choose a project and start a thread. Leave a draft unsent and it stays here until you’re ready.</p>
-          <a class="step-shot frame" href="images/new-thread.png" data-image="To do · Choose a project">
-            <img src="images/new-thread.png" width="714" height="488" loading="lazy"
-              alt="New thread in Field notes, with a menu of three projects.">
+          <p>Choose a project and start a thread. Unsent drafts wait here, with snoozed threads listed below.</p>
+          <a class="step-shot frame" href="images/tw2-web-tour-todo.webp" data-image="To do · Plan what comes next">
+            <img src="images/tw2-web-tour-todo.webp" width="1440" height="810" loading="lazy"
+              alt="New thread in Orchard CLI above planned threads in To do, which has 28 in all, beside the Working column.">
           </a>
         </article>
         <article>
           <h3>Working</h3>
           <p>Follow the timer and latest update on each running thread. Choose <strong>Working and review only</strong> to hide the outer columns.</p>
-          <a class="step-shot frame" href="images/focus.webp" data-image="Working · Focus the board">
-            <img src="images/focus.webp" width="1920" height="1080" loading="lazy"
-              alt="The View menu highlights Working and review only, with Compact cards selected.">
+          <a class="step-shot frame" href="images/tw2-web-tour-working.webp" data-image="Working · Focus the board">
+            <img src="images/tw2-web-tour-working.webp" width="1760" height="990" loading="lazy"
+              alt="The View menu with Working and review only ticked, above the two remaining columns with 25 and 21 threads.">
           </a>
         </article>
         <article>
           <h3>Review</h3>
-          <p>Approvals, questions, and unseen failures come first. Press <kbd>N</kbd> to open the next conversation for review. Press <kbd>Esc</kbd> to return.</p>
-          <a class="step-shot frame" href="images/review.webp" data-image="Review · Open the next request">
-            <img src="images/review.webp" width="1920" height="1080" loading="lazy"
-              alt="Next thread above a question about which theme to feature, followed by a completed run.">
+          <p>Requests come first under <strong>Needs you</strong>. Press <kbd>N</kbd> to open the next one, then choose <strong>Next</strong> to carry on or press <kbd>Esc</kbd> to return.</p>
+          <a class="step-shot frame" href="images/tw2-web-tour-review.webp" data-image="Review · Open the next request">
+            <img src="images/tw2-web-tour-review.webp" width="1440" height="810" loading="lazy"
+              alt="Next thread above the Review column, where nine threads wait under Needs you.">
           </a>
         </article>
         <article>
           <h3>Settled</h3>
           <p>Drag a reviewed card into <strong>Settled</strong> to settle the thread in the app. Moving it back out reverses that change.</p>
-          <a class="step-shot frame" href="images/settle.webp" data-image="Settled · Put a reviewed thread away">
-            <img src="images/settle.webp" width="1600" height="900" loading="lazy"
-              alt="A user drags the reviewed Build the launch page card from Review to Settled.">
+          <a class="step-shot frame" href="images/tw2-web-tour-settled.webp" data-image="Settled · Put a reviewed thread away">
+            <img src="images/tw2-web-tour-settled.webp" width="1440" height="810" loading="lazy"
+              alt="A card is being dragged from Review. The Settled column is highlighted and its heading reads Settle thread.">
           </a>
         </article>
       </div>
       <a class="text-link" href="https://github.com/carlosrudriguez/threadwall/blob/main/docs/guide.md">Read the board guide <span aria-hidden="true">↗</span></a>
     </section>
 
-    <section class="wrap section usage" id="usage" aria-labelledby="usage-title">
-      <div>
-        <h2 id="usage-title">Check your provider limits</h2>
-        <p class="lead">Hover over a ring beside <strong>New thread</strong>, focus it with <kbd>Tab</kbd>, or tap it to see your remaining allowance and reset times.</p>
-        <p class="lead">Each ring shows the lowest percentage left. It turns amber at <strong>25%</strong> and red at <strong>10%</strong>. A dotted ring means a current reading is unavailable.</p>
-        <p class="lead">A provider stays in the top bar while it has a thread in To do, Working, or Review in your selected project. Search and quick filters leave the rings in place.</p>
+    <section class="wrap section" id="features" aria-labelledby="features-title">
+      <h2 id="features-title">What do you want to do?</h2>
+      <p class="lead">Pick a task to see how it works.</p>
+      <div class="explorer">
+        <nav class="goals" aria-label="Tasks">
+          <a href="#review">Review requests</a>
+          <a href="#board-features">Track progress</a>
+          <a href="#find">Find a thread</a>
+          <a href="#move">Organise threads</a>
+          <a href="#route-map">Explore Route map <em>New</em></a>
+          <a href="#yours">Customise the board</a>
+        </nav>
+        <div class="stage">
+        <section class="goal" id="review" aria-label="Review requests">
+          <nav class="topics" aria-label="Review requests">
+            <a href="#review-sections">What’s waiting</a>
+            <a href="#review-next">One after another</a>
+            <a href="#review-filters">Active filters</a>
+          </nav>
+          <article class="topic" id="review-sections">
+            <a class="shot frame" href="images/tw2-web-review-sections.webp" data-image="See what needs you first">
+              <img src="images/tw2-web-review-sections.webp" width="2880" height="1620" loading="lazy" alt="Review for one project, in three parts: four threads under Needs you, one under New, and two under Seen.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">See what needs you first <em>New in 2.0.0</em></h3>
+              <p>Requests and problems stay at the top of Review. New results follow, then those you have read.</p>
+              <ol>
+                <li>Look under <strong>Needs you</strong> in the Review column.</li>
+                <li>Select a card to open its conversation and answer.</li>
+                <li>Select <strong>Seen</strong> to fold away what you have read.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-5-7"><dt>Review sections</dt><dd>Counted headings, which you can switch off.</dd></div>
+                <div id="ref-5-8"><dt>Needs you</dt><dd>Requests and problems, always open at the top.</dd></div>
+                <div id="ref-5-9"><dt>New</dt><dd>Unread results and reminders that have woken.</dd></div>
+                <div id="ref-5-10"><dt>Seen</dt><dd>Results you have read. Fold them behind a count.</dd></div>
+              </dl>
+            </div>
+            <a class="text-link onward" href="#review-next">Next: One after another <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="review-next">
+            <a class="shot frame" href="images/tw2-web-review-next.webp" data-image="Go from one request to the next">
+              <img src="images/tw2-web-review-next.webp" width="2400" height="1350" loading="lazy" alt="A conversation waiting for approval. Next, at the top, counts 16 other threads.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Go from one request to the next</h3>
+              <p>Answer several threads in a row, without returning to the board each time.</p>
+              <ol>
+                <li>Press <kbd>N</kbd> on the board to open the first one.</li>
+                <li>Reply or approve in the conversation.</li>
+                <li>Choose <strong>Next</strong> at the top to carry on.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-5-3"><dt>Next in a conversation <em>New</em></dt><dd>Continues the same cycle from a conversation.</dd></div>
+                <div id="ref-5-4"><dt>⌥⌘J / Ctrl+Alt+J <em>New</em></dt><dd>Works while you type. Your text stays as a draft.</dd></div>
+                <div id="ref-5-5"><dt>Waiting count <em>New</em></dt><dd>Counts the other threads waiting. It only opens them.</dd></div>
+              </dl>
+              <details>
+                <summary aria-label="2 more: Go from one request to the next">2 more</summary>
+                <dl>
+                  <div id="ref-5-1"><dt>Next thread or N</dt><dd>Urgent items first, then unread results and expired reminders.</dd></div>
+                  <div id="ref-5-2"><dt>One visit per cycle</dt><dd>Visits each thread once before starting again.</dd></div>
+                </dl>
+              </details>
+            </div>
+            <a class="text-link onward" href="#review-filters">Next: Active filters <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="review-filters">
+            <a class="shot frame" href="images/tw2-web-review-filters.webp" data-image="Know when a filter is on">
+              <img src="images/tw2-web-review-filters.webp" width="1600" height="900" loading="lazy" alt="The notice Unread, Orchard Web in a conversation’s header, with a clear button.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Know when a filter is on <em>New in 2.0.0</em></h3>
+              <p>If a filter leaves threads out of <strong>Next</strong>, the conversation tells you.</p>
+              <ol>
+                <li>Look for the filter names at the top right.</li>
+                <li>Select them to clear every filter at once.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-5-6"><dt>Active filters in the conversation</dt><dd>Names the project, search, and quick filter in use.</dd></div>
+              </dl>
+            </div>
+            <a class="text-link onward" href="#board-live">Next: Live board <span aria-hidden="true">→</span></a>
+          </article>
+        </section>
+        <section class="goal" id="board-features" aria-label="Track progress">
+          <nav class="topics" aria-label="Track progress">
+            <a href="#board-live">Live board</a>
+            <a href="#card-read">Progress</a>
+            <a href="#card-details">Details</a>
+            <a href="#usage">Provider limits</a>
+            <a href="#limits-reset">Limited threads</a>
+            <a href="#board-history">Older work</a>
+            <a href="#board-empty">Empty columns</a>
+          </nav>
+          <article class="topic" id="board-live">
+            <a class="shot frame" href="images/tw2-web-board-live.webp" data-image="Follow every thread at once">
+              <img src="images/tw2-web-board-live.webp" width="2880" height="1620" loading="lazy" alt="A busy board with 28 threads in To do, 25 in Working, 21 in Review, and 35 in Settled.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Follow every thread at once</h3>
+              <p>Threads from all your projects and linked computers share four columns, which update as agents work.</p>
+              <ol>
+                <li>Start with <strong>Working</strong> to see what is running.</li>
+                <li>Check <strong>Review</strong> for requests, problems, and results.</li>
+                <li>Settle a thread when you are done with it.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-2-3"><dt>Working</dt><dd>Setup, active runs, reconnections, and background waits.</dd></div>
+                <div id="ref-2-4"><dt>Review</dt><dd>Decisions and outcomes, including stopped and failed runs.</dd></div>
+                <div id="ref-2-7"><dt>Settled</dt><dd>Threads settled in the app, most recent first.</dd></div>
+              </dl>
+              <details>
+                <summary aria-label="6 more: Follow every thread at once">6 more</summary>
+                <dl>
+                  <div id="ref-2-1"><dt>Live columns and counts</dt><dd>Headings count every matching card, even beyond the first page.</dd></div>
+                  <div id="ref-2-2"><dt>To do</dt><dd>Unsent drafts, threads that have never run, and work you put aside.</dd></div>
+                  <div id="ref-2-5"><dt>Priority in Review</dt><dd>Urgent first, then unread results, then what you have seen.</dd></div>
+                  <div id="ref-2-6"><dt>Decisions and exceptions</dt><dd>Approvals, questions, plans, failures, limits, and offline work.</dd></div>
+                  <div id="ref-2-8"><dt>Unseen outcomes</dt><dd>A result you have not seen waits in Review, even if its thread settles itself.</dd></div>
+                  <div id="ref-2-9"><dt>Visible work across machines</dt><dd>Follows the computers shown in the sidebar. Subagents stay with their parent.</dd></div>
+                </dl>
+              </details>
+            </div>
+            <a class="text-link onward" href="#card-read">Next: Progress <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="card-read">
+            <a class="shot frame" href="images/tw2-web-card-read.webp" data-image="Read progress without opening a thread">
+              <img src="images/tw2-web-card-read.webp" width="1440" height="810" loading="lazy" alt="Working cards with their timers and latest updates, beside approvals in Review.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Read progress without opening a thread</h3>
+              <p>Each card shows its latest update, its timer, and the same badges as the app’s sidebar.</p>
+              <ol>
+                <li>Read the line under the title for the latest update.</li>
+                <li>Check the timer for how long the run has taken.</li>
+                <li>Select a badge to open its pull request or issue.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-3-11"><dt>Live progress</dt><dd>The latest update, a background task, or what the run is waiting for.</dd></div>
+                <div id="ref-3-12"><dt>Working and Elapsed</dt><dd>The current run’s clock.</dd></div>
+                <div id="ref-3-8"><dt>Badges and links</dt><dd>Pull requests, issues, subagents, terminals, and pins. Links open on their own.</dd></div>
+              </dl>
+              <details>
+                <summary aria-label="5 more: Read progress without opening a thread">5 more</summary>
+                <dl>
+                  <div id="ref-3-7"><dt>Sidebar thread rows</dt><dd>Follows your Sidebar thread rows setting, with full titles.</dd></div>
+                  <div id="ref-3-9"><dt>Status explanations</dt><dd>Short notes such as Not started, Plan Ready, or Stopped.</dd></div>
+                  <div id="ref-3-10"><dt>Latest message</dt><dd>An excerpt, when it adds something to the title.</dd></div>
+                  <div id="ref-3-13"><dt>Awaiting you</dt><dd>How long a request has been waiting.</dd></div>
+                  <div id="ref-3-14"><dt>Ran</dt><dd>How long the latest run took, waits included.</dd></div>
+                </dl>
+              </details>
+            </div>
+            <a class="text-link onward" href="#card-details">Next: Details <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="card-details">
+            <a class="shot frame" href="images/tw2-web-card-details.webp" data-image="Check a thread’s details">
+              <img src="images/tw2-web-card-details.webp" width="1440" height="810" loading="lazy" alt="Details beside a card: its title, project, computer, working folder, and model.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Check a thread’s details</h3>
+              <p>See its project, computer, working folder, and model without leaving the board.</p>
+              <ol>
+                <li>Rest the pointer on a card, or reach it with <kbd>Tab</kbd>.</li>
+                <li>Move away to close the details.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-3-15"><dt>Thread details</dt><dd>Available for threads in windows at least 768 px wide.</dd></div>
+              </dl>
+            </div>
+            <a class="text-link onward" href="#usage">Next: Provider limits <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="usage">
+            <a class="shot frame" href="images/tw2-web-usage-claude.webp" data-image="Claude · Provider limits">
+              <img src="images/tw2-web-usage-claude.webp" width="1600" height="900" loading="lazy" alt="Claude’s amber ring shows 23% of the session left. The weekly allowance has 57% left.">
+            </a>
+            <p class="example">Example limits for Claude <a href="images/tw2-web-usage-codex.webp" data-image="Codex · Provider limits" data-alt="Codex has 82% of its session and 91% of its weekly allowance left.">See Codex <span aria-hidden="true">↗</span></a></p>
+            <div class="about">
+              <h3 tabindex="-1">See what is left of your limits</h3>
+              <p>The rings beside <strong>New thread</strong> show the lowest allowance left for the threads on your board.</p>
+              <ol>
+                <li>Hover over a ring, or tap it.</li>
+                <li>Compare the session and weekly balances.</li>
+                <li>Check when each one resets.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-8-3"><dt>Remaining allowance</dt><dd>The lowest percentage left that applies to those threads.</dd></div>
+                <div id="ref-8-4"><dt>Low and missing readings</dt><dd>Amber at 25%, red at 10%, dashed at zero, dotted when unknown.</dd></div>
+                <div id="ref-8-5"><dt>Usage details</dt><dd>Hover, focus, or tap for each balance and its reset.</dd></div>
+              </dl>
+              <details>
+                <summary aria-label="2 more: See what is left of your limits">2 more</summary>
+                <dl>
+                  <div id="ref-8-1"><dt>Provider rings</dt><dd>One for each provider and computer with a thread in play.</dd></div>
+                  <div id="ref-8-2"><dt>Project scope</dt><dd>Follows the project, not the search or quick filters.</dd></div>
+                </dl>
+              </details>
+            </div>
+            <a class="text-link onward" href="#limits-reset">Next: Limited threads <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="limits-reset">
+            <a class="shot frame" href="images/tw2-web-limits-reset.webp" data-image="Know when a limited thread can continue">
+              <img src="images/tw2-web-limits-reset.webp" width="1440" height="810" loading="lazy" alt="Limited threads in Review. One resets in 41 minutes and another resumes in 1 hour 35 minutes.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Know when a limited thread can continue <em>New in 2.0.0</em></h3>
+              <p>A thread stopped by a usage limit counts down to its reset.</p>
+              <ol>
+                <li>Find the cards marked <strong>Limited</strong> under Needs you.</li>
+                <li><strong>Resets in</strong> counts down to the recorded reset.</li>
+                <li><strong>Resumes in</strong> means the app will restart the run itself.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-8-6"><dt>Resets in …</dt><dd>Uses the reset time recorded when the run stopped.</dd></div>
+                <div id="ref-8-7"><dt>Resumes in …</dt><dd>Counts down to the app’s own automatic restart.</dd></div>
+                <div id="ref-8-8"><dt>Reset time passed</dt><dd>Says so without assuming that the limit has lifted.</dd></div>
+              </dl>
+            </div>
+            <a class="text-link onward" href="#board-history">Next: Older work <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="board-history">
+            <a class="shot frame" href="images/tw2-web-board-history.webp" data-image="Go back through finished work">
+              <img src="images/tw2-web-board-history.webp" width="1440" height="810" loading="lazy" alt="The end of a long Settled column, with a Show 50 more button.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Go back through finished work</h3>
+              <p>Settled keeps your most recent finishes at the top and loads older ones when you ask.</p>
+              <ol>
+                <li>Scroll to the end of <strong>Settled</strong>.</li>
+                <li>Choose <strong>Show more</strong>, then <strong>Load older threads</strong>.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-2-10"><dt>Long columns</dt><dd>Show more adds up to 50 cards at a time.</dd></div>
+                <div id="ref-2-11"><dt>Earlier settlements</dt><dd>Fetches earlier settlements from connected computers.</dd></div>
+              </dl>
+            </div>
+            <a class="text-link onward" href="#board-empty">Next: Empty columns <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="board-empty">
+            <a class="shot frame" href="images/tw2-web-board-empty.webp" data-image="Know why a column is empty">
+              <img src="images/tw2-web-board-empty.webp" width="1280" height="720" loading="lazy" alt="Empty To do and Working columns. To do offers a new thread in Orchard API.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Know why a column is empty</h3>
+              <p>An empty column tells you whether it is loading, has no matches, or has nothing to show.</p>
+              <ol>
+                <li>Read the message in the column.</li>
+                <li>Use its button to start a thread or finish setup.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-2-12"><dt>Empty states</dt><dd>Tells an empty list from loading, no matches, or a place to drop a card.</dd></div>
+              </dl>
+            </div>
+            <a class="text-link onward" href="#find-search">Next: Search <span aria-hidden="true">→</span></a>
+          </article>
+        </section>
+        <section class="goal" id="find" aria-label="Find a thread">
+          <nav class="topics" aria-label="Find a thread">
+            <a href="#find-search">Search</a>
+            <a href="#find-quick">Quick filters</a>
+            <a href="#find-project">Project</a>
+            <a href="#find-view">Sort and group</a>
+            <a href="#find-fold">More room</a>
+          </nav>
+          <article class="topic" id="find-search">
+            <a class="shot frame" href="images/tw2-web-find-search.webp" data-image="Search every thread">
+              <img src="images/tw2-web-find-search.webp" width="2880" height="1620" loading="lazy" alt="A search for order finds 13 threads across all four columns.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Search every thread</h3>
+              <p>Find a thread by its title, project, branch, provider, status, or progress.</p>
+              <ol>
+                <li>Press <kbd>/</kbd> and type a word.</li>
+                <li>Press <kbd>Esc</kbd> to clear the search.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-4-1"><dt>Search threads</dt><dd>Searches what the cards show, and the activity behind them.</dd></div>
+                <div id="ref-4-2"><dt>Clear search</dt><dd>Esc or the clear button empties the search and keeps your filters.</dd></div>
+                <div id="ref-4-3"><dt>Older title search</dt><dd>Looks up older settled titles on connected computers.</dd></div>
+                <div id="ref-4-13"><dt>Clear filters</dt><dd>Clears everything at once when nothing matches.</dd></div>
+              </dl>
+            </div>
+            <a class="text-link onward" href="#find-quick">Next: Quick filters <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="find-quick">
+            <a class="shot frame" href="images/tw2-web-find-quick.webp" data-image="See only what’s waiting">
+              <img src="images/tw2-web-find-quick.webp" width="1920" height="1080" loading="lazy" alt="The Approvals filter is on. Five threads in Review match.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">See only what’s waiting</h3>
+              <p>Each filter shows how many threads match before you select it.</p>
+              <ol>
+                <li>Select <strong>Approvals</strong>, <strong>Questions</strong>, or another filter.</li>
+                <li>Select it again to bring everything back.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-4-8"><dt>Approvals</dt><dd>Waiting for permission.</dd></div>
+                <div id="ref-4-9"><dt>Questions</dt><dd>Waiting for an answer or an action.</dd></div>
+                <div id="ref-4-11"><dt>Unread</dt><dd>Results you have not opened.</dd></div>
+              </dl>
+              <details>
+                <summary aria-label="3 more: See only what’s waiting">3 more</summary>
+                <dl>
+                  <div id="ref-4-7"><dt>Quick filter counts</dt><dd>Counts follow your project and search.</dd></div>
+                  <div id="ref-4-10"><dt>Failures</dt><dd>The latest run failed.</dd></div>
+                  <div id="ref-4-12"><dt>Unsent replies</dt><dd>Replies you started and did not send.</dd></div>
+                </dl>
+              </details>
+            </div>
+            <a class="text-link onward" href="#find-project">Next: Project <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="find-project">
+            <a class="shot frame" href="images/tw2-web-find-project.webp" data-image="Focus on one project">
+              <img src="images/tw2-web-find-project.webp" width="1440" height="810" loading="lazy" alt="The project menu lists All projects, Orchard API, Orchard CLI, and Orchard Web.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Focus on one project</h3>
+              <p>Narrow the board and its usage rings to the project you are working on.</p>
+              <ol>
+                <li>Open <strong>All projects</strong>.</li>
+                <li>Choose a project. The board remembers it.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-4-4"><dt>Project menu</dt><dd>Tells projects with identical names apart.</dd></div>
+                <div id="ref-4-5"><dt>Project boundaries</dt><dd>Archived projects keep their visible work, but take no new threads.</dd></div>
+                <div id="ref-4-6"><dt>Project handoffs</dt><dd>Keeps a link to a conversation that moved elsewhere.</dd></div>
+              </dl>
+            </div>
+            <a class="text-link onward" href="#find-view">Next: Sort and group <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="find-view">
+            <a class="shot frame" href="images/tw2-web-find-view.webp" data-image="Put cards in your order">
+              <img src="images/tw2-web-find-view.webp" width="1600" height="900" loading="lazy" alt="The View menu with Group by project ticked, over cards grouped by project.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Put cards in your order</h3>
+              <p>Sort by recency, age, or title, or arrange the cards yourself.</p>
+              <ol>
+                <li>Open <strong>Recent first</strong> to change the order.</li>
+                <li>Open <strong>View</strong> and choose <strong>Group by project</strong>.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-4-14"><dt>Recent first</dt><dd>The default, with pinned cards ahead of comparable ones.</dd></div>
+                <div id="ref-4-15"><dt>Oldest first and Title</dt><dd>Chronological or alphabetical.</dd></div>
+                <div id="ref-4-16"><dt>Manual</dt><dd>Your own order, with new requests still in view.</dd></div>
+                <div id="ref-4-17"><dt>Group by project</dt><dd>Alphabetical project groups inside each column or section.</dd></div>
+              </dl>
+            </div>
+            <a class="text-link onward" href="#find-fold">Next: More room <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="find-fold">
+            <a class="shot frame" href="images/tw2-web-find-fold.webp" data-image="Fit more work on screen">
+              <img src="images/tw2-web-find-fold.webp" width="2560" height="1440" loading="lazy" alt="To do and Settled are folded to narrow strips that keep their counts. Compact cards fill Working and Review.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Fit more work on screen</h3>
+              <p>Hide the columns or text you do not need right now.</p>
+              <ol>
+                <li>Use the arrows on <strong>To do</strong> and <strong>Settled</strong> to fold them.</li>
+                <li>Open <strong>View</strong> and choose <strong>Compact cards</strong>.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-4-18"><dt>Working and review only</dt><dd>Hides To do and Settled until you bring them back.</dd></div>
+                <div id="ref-4-19"><dt>Compact cards</dt><dd>Hides messages and progress, and keeps status and timing.</dd></div>
+                <div id="ref-4-20"><dt>Collapse To do or Settled</dt><dd>Folded columns keep their counts and still accept cards.</dd></div>
+              </dl>
+            </div>
+            <a class="text-link onward" href="#card-new">Next: New thread <span aria-hidden="true">→</span></a>
+          </article>
+        </section>
+        <section class="goal" id="move" aria-label="Organise threads">
+          <nav class="topics" aria-label="Organise threads">
+            <a href="#card-new">New thread</a>
+            <a href="#card-draft">Drafts</a>
+            <a href="#move-drag">Settle</a>
+            <a href="#move-organise">Without dragging</a>
+            <a href="#move-menu">Thread menu</a>
+            <a href="#snoozed">Snooze</a>
+          </nav>
+          <article class="topic" id="card-new">
+            <a class="shot frame" href="images/tw2-web-card-new.webp" data-image="Start in the right project">
+              <img src="images/tw2-web-card-new.webp" width="1440" height="810" loading="lazy" alt="The menu beside New thread in Orchard CLI lists three projects.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Start in the right project</h3>
+              <p>To do suggests the project where work last began.</p>
+              <ol>
+                <li>Choose <strong>New thread in …</strong> at the top of To do.</li>
+                <li>Use its arrow to pick another project.</li>
+                <li>Write your message in the app’s own composer.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-3-1"><dt>New thread</dt><dd>Opens the composer in the selected project, or asks which one.</dd></div>
+                <div id="ref-3-2"><dt>New thread in …</dt><dd>Suggests a project at the top of To do.</dd></div>
+              </dl>
+            </div>
+            <a class="text-link onward" href="#card-draft">Next: Drafts <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="card-draft">
+            <a class="shot frame" href="images/tw2-web-card-draft.webp" data-image="Keep unfinished thoughts">
+              <img src="images/tw2-web-card-draft.webp" width="2160" height="1214" loading="lazy" alt="An unfinished draft in To do, and a card marked Unsent reply in Review.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Keep unfinished thoughts</h3>
+              <p>A draft you have not sent waits in To do, and an unfinished reply marks its card.</p>
+              <ol>
+                <li>Leave the conversation without sending.</li>
+                <li>Select the card to pick up where you stopped.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-3-3"><dt>Draft cards</dt><dd>A draft with content becomes a card. An empty one leaves nothing behind.</dd></div>
+                <div id="ref-3-4"><dt>Draft edits</dt><dd>Editing a draft makes it recent again. Opening it does not.</dd></div>
+                <div id="ref-3-5"><dt>Unsent reply</dt><dd>Flags a reply you have not sent.</dd></div>
+                <div id="ref-3-6"><dt>Woke</dt><dd>Marks an expired reminder until you visit it.</dd></div>
+              </dl>
+            </div>
+            <a class="text-link onward" href="#move-drag">Next: Settle <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="move-drag">
+            <a class="shot frame" href="images/tw2-web-move-drag.webp" data-image="Put finished work away">
+              <img src="images/tw2-web-move-drag.webp" width="2880" height="1620" loading="lazy" alt="A card from Review is being dragged. The last column is highlighted and its heading reads Settle thread.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Put finished work away</h3>
+              <p>Dropping a card in <strong>Settled</strong> settles its thread in the app too.</p>
+              <ol>
+                <li>Drag a reviewed card to <strong>Settled</strong>.</li>
+                <li>Drag it back out to reopen the thread.</li>
+                <li>Choose <strong>Undo</strong> if you change your mind.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-7-7"><dt>Settle thread</dt><dd>Settles that one thread in the app.</dd></div>
+                <div id="ref-7-9"><dt>Settlement restrictions</dt><dd>Running work and open requests cannot be settled.</dd></div>
+                <div id="ref-7-11"><dt>Undo</dt><dd>Takes back supported actions from the top of the board.</dd></div>
+              </dl>
+              <details>
+                <summary aria-label="4 more: Put finished work away">4 more</summary>
+                <dl>
+                  <div id="ref-7-1"><dt>Drag and drop</dt><dd>Shows where the card will land, and dims columns that cannot take it.</dd></div>
+                  <div id="ref-7-3"><dt>Local placement</dt><dd>Put quiet work in To do or Review without changing the thread.</dd></div>
+                  <div id="ref-7-8"><dt>Un-settle and move to …</dt><dd>Reopens the thread in the column you choose.</dd></div>
+                  <div id="ref-7-10"><dt>Immediate feedback</dt><dd>The card moves at once, and returns if the app refuses.</dd></div>
+                </dl>
+              </details>
+            </div>
+            <a class="text-link onward" href="#move-organise">Next: Without dragging <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="move-organise">
+            <a class="shot frame" href="images/tw2-web-move-organise.webp" data-image="Move a card from its menu">
+              <img src="images/tw2-web-move-organise.webp" width="1440" height="810" loading="lazy" alt="A card’s menu offers Move to To do, Settle thread, and moves to the top or bottom of its group.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Move a card from its menu</h3>
+              <p>Every move a card allows is also in its menu.</p>
+              <ol>
+                <li>Select <strong>…</strong> on a card.</li>
+                <li>Choose a column, or the top or bottom of its group.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-7-2"><dt>Organise (…)</dt><dd>Lists the moves available for that card.</dd></div>
+                <div id="ref-7-4"><dt>Reordering</dt><dd>A new position switches the sort to Manual.</dd></div>
+                <div id="ref-7-5"><dt>New activity</dt><dd>A new run or request can bring a card back.</dd></div>
+                <div id="ref-7-6"><dt>Restore automatic placement</dt><dd>Clears your custom order without settling anything.</dd></div>
+              </dl>
+            </div>
+            <a class="text-link onward" href="#move-menu">Next: Thread menu <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="move-menu">
+            <a class="shot frame" href="images/tw2-web-move-menu.webp" data-image="Use the menus you know">
+              <img src="images/tw2-web-move-menu.webp" width="1440" height="810" loading="lazy" alt="The thread menu over a card, with Pin, Snooze, Settle, Mark unread, Rename, and more.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Use the menus you know</h3>
+              <p>Cards have the same thread actions as the app’s sidebar.</p>
+              <ol>
+                <li>Right-click a card, or press <kbd>Shift+F10</kbd>.</li>
+                <li>Press <kbd>F2</kbd> to rename it in place.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-7-12"><dt>Thread and draft menus</dt><dd>The same actions and confirmations as the sidebar, including Snooze.</dd></div>
+                <div id="ref-7-13"><dt>Rename… or F2</dt><dd>Cards hold still while you type.</dd></div>
+                <div id="ref-7-14"><dt>Mark unread</dt><dd>Returns the card to Review.</dd></div>
+                <div id="ref-7-15"><dt>Pin controls</dt><dd>Shows pinned threads, and lets you unpin them.</dd></div>
+              </dl>
+            </div>
+            <a class="text-link onward" href="#snoozed">Next: Snooze <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="snoozed">
+            <a class="shot frame" href="images/tw2-web-snoozed.webp" data-image="Put a thread off until later">
+              <img src="images/tw2-web-snoozed.webp" width="1920" height="1080" loading="lazy" alt="Seven snoozed threads under To do. The first returns in 38 minutes.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Put a thread off until later <em>New in 2.0.0</em></h3>
+              <p>Snoozed threads wait under To do, with the next to return at the top.</p>
+              <ol>
+                <li>Right-click a card and choose <strong>Snooze</strong>.</li>
+                <li>Check when it returns under <strong>Snoozed</strong>.</li>
+                <li>Right-click it and choose <strong>Wake</strong> to bring it back now.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-6-2"><dt>Wake details</dt><dd>Time left, project, status, and when it returns.</dd></div>
+                <div id="ref-6-3"><dt>Fold Snoozed</dt><dd>Folds to a count and the next wake time.</dd></div>
+                <div id="ref-6-6"><dt>Open or wake</dt><dd>Open the conversation, or right-click to wake it now.</dd></div>
+              </dl>
+              <details>
+                <summary aria-label="3 more: Put a thread off until later">3 more</summary>
+                <dl>
+                  <div id="ref-6-1"><dt>Snoozed under To do</dt><dd>Sorted by wake time. Snoozes without an end come last.</dd></div>
+                  <div id="ref-6-4"><dt>Search snoozed work</dt><dd>A text search finds sleeping threads too.</dd></div>
+                  <div id="ref-6-5"><dt>Separate counts</dt><dd>They stay out of counts, rings, and Next.</dd></div>
+                </dl>
+              </details>
+            </div>
+            <a class="text-link onward" href="#map-plan">Next: Whole plan <span aria-hidden="true">→</span></a>
+          </article>
+        </section>
+        <section class="goal" id="route-map" aria-label="Explore Route map">
+          <nav class="topics" aria-label="Explore Route map">
+            <a href="#map-plan">Whole plan</a>
+            <a href="#map-orchestrator">Orchestrator</a>
+            <a href="#map-select">Trace</a>
+            <a href="#map-areas">By area</a>
+            <a href="#map-kinds">Threads and steps</a>
+            <a href="#map-update">Plan updates</a>
+            <a href="#map-switch">Several plans</a>
+          </nav>
+          <article class="topic" id="map-plan">
+            <a class="shot frame" href="images/tw2-web-map-plan.webp" data-image="See the whole plan on the Route map">
+              <img src="images/tw2-web-map-plan.webp" width="3200" height="1800" loading="lazy" alt="A plan with 64 threads in six steps. Its critical route runs along the first row, from Approve migration to Tag v2.4. The line above says that four items need you, starting with Approve migration.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">See the whole plan on the Route map <em>New in 2.0.0</em></h3>
+              <p>When one thread directs others, the map shows what each piece of work is waiting for.</p>
+              <ol>
+                <li>Choose <strong>Map</strong> beside Next thread.</li>
+                <li>Start with the line above the map. It names what needs you first.</li>
+                <li>Follow the first row, the longest chain still to finish.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-13-7"><dt>Map / Columns</dt><dd>Switch views beside Next thread. Columns keeps its search, filters, and scroll position.</dd></div>
+                <div id="ref-13-11"><dt>Where to start</dt><dd>Requests first, then whatever holds up the most work.</dd></div>
+                <div id="ref-13-13"><dt>Critical route</dt><dd>The longest unfinished chain, with the number of items left.</dd></div>
+              </dl>
+              <details>
+                <summary aria-label="5 more: See the whole plan on the Route map">5 more</summary>
+                <dl>
+                  <div id="ref-13-8"><dt>When Map appears</dt><dd>Appears for marked threads and for any that started at least two others.</dd></div>
+                  <div id="ref-13-12"><dt>Now, Next, 3, 4…</dt><dd>Headings stay in view. Dashed arrows are still waiting.</dd></div>
+                  <div id="ref-13-14"><dt>Live card states</dt><dd>Each card follows its thread, including on linked computers.</dd></div>
+                  <div id="ref-13-19"><dt>Not linked to unfinished work</dt><dd>Unfinished work that nothing else depends on gets its own list.</dd></div>
+                  <div id="ref-13-20"><dt>Settled items</dt><dd>Open the settled count to see what is finished.</dd></div>
+                </dl>
+              </details>
+            </div>
+            <a class="text-link onward" href="#map-orchestrator">Next: Orchestrator <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="map-orchestrator">
+            <a class="shot frame" href="images/tw2-web-map-orchestrator.webp" data-image="Turn a thread into an orchestrator">
+              <img src="images/tw2-web-map-orchestrator.webp" width="2240" height="1260" loading="lazy" alt="A sent message with a Route plan chip. Orchestrator is switched on in the prompt box below.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Turn a thread into an orchestrator <em>New in 2.0.0</em></h3>
+              <p>The agent keeps a list of its work, and Threadwall draws it as a map.</p>
+              <ol>
+                <li>Turn on <strong>Orchestrator</strong> in the prompt box.</li>
+                <li>Write your message and press Send.</li>
+                <li>Open <strong>Map</strong> on the board.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-13-2"><dt>Orchestrator</dt><dd>Off until you turn it on for a draft or thread.</dd></div>
+                <div id="ref-13-3"><dt>Route plan chip</dt><dd>A small chip carries the instructions with one message.</dd></div>
+                <div id="ref-13-5"><dt>Orchestrator badge</dt><dd>The card shows which thread is organising others.</dd></div>
+              </dl>
+              <details>
+                <summary aria-label="4 more: Turn a thread into an orchestrator">4 more</summary>
+                <dl>
+                  <div id="ref-13-1"><dt>Route map setting</dt><dd>One switch hides the map, the option, and the badges, and stops all plan reads.</dd></div>
+                  <div id="ref-13-4"><dt>One accepted message</dt><dd>Commands, attachments alone, and multi-model messages go without it.</dd></div>
+                  <div id="ref-13-6"><dt>Local marks and map preferences</dt><dd>Marks and map choices stay on this device.</dd></div>
+                  <div id="ref-13-33"><dt>Moves between computers</dt><dd>The choice follows a thread to another computer.</dd></div>
+                </dl>
+              </details>
+            </div>
+            <a class="text-link onward" href="#map-select">Next: Trace <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="map-select">
+            <a class="shot frame" href="images/tw2-web-map-select.webp" data-image="Trace what is holding things up">
+              <img src="images/tw2-web-map-select.webp" width="2880" height="1620" loading="lazy" alt="Print JSON for scripts is selected. The cards it waits for and holds up stay bright, and the others fade.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Trace what is holding things up <em>New in 2.0.0</em></h3>
+              <p>See everything a card waits for, and everything that waits for it.</p>
+              <ol>
+                <li>Select a card to highlight its links.</li>
+                <li>Double-click it to open its thread.</li>
+                <li>Press <kbd>Esc</kbd> to show everything again.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-13-15"><dt>Select a card</dt><dd>Highlights both directions and explains them in words.</dd></div>
+                <div id="ref-13-16"><dt>Open thread</dt><dd>Opens the conversation, or offers a menu for a stack.</dd></div>
+                <div id="ref-13-17"><dt>Map keyboard controls</dt><dd>Arrows move between cards. Enter selects, then opens.</dd></div>
+              </dl>
+            </div>
+            <a class="text-link onward" href="#map-areas">Next: By area <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="map-areas">
+            <a class="shot frame" href="images/tw2-web-map-areas.webp" data-image="Take a large plan one area at a time">
+              <img src="images/tw2-web-map-areas.webp" width="2880" height="1620" loading="lazy" alt="Eight areas of a release plan, with a dot for each unfinished item and a line for the critical route. The work in the CLI area is shown below.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Take a large plan one area at a time <em>New in 2.0.0</em></h3>
+              <p>Each row is one area of the plan, with a dot for every unfinished item.</p>
+              <ol>
+                <li>Choose <strong>By area</strong> above the map.</li>
+                <li>Select a row to see its work below.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-13-23"><dt>By area / Whole plan</dt><dd>Plans with over 60 unfinished items open by area. Your choice is remembered.</dd></div>
+                <div id="ref-13-24"><dt>Area rows</dt><dd>Settled and total counts, with a dot for each item at its step.</dd></div>
+                <div id="ref-13-25"><dt>One area in detail</dt><dd>One area, its direct prerequisites, and the full critical route.</dd></div>
+              </dl>
+            </div>
+            <a class="text-link onward" href="#map-kinds">Next: Threads and steps <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="map-kinds">
+            <a class="shot frame" href="images/tw2-web-map-kinds.webp" data-image="Tell threads from planned steps">
+              <img src="images/tw2-web-map-kinds.webp" width="1760" height="990" loading="lazy" alt="Solid cards for threads, with a message icon, lead to dashed cards for steps marked no thread.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Tell threads from planned steps <em>New in 2.0.0</em></h3>
+              <p>A solid card is a thread you can open. A dashed card is a step or decision without one.</p>
+              <ol>
+                <li>Look for the message icon on a thread.</li>
+                <li>Look for <strong>no thread</strong> on planned steps and decisions.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-13-18"><dt>Stacked cards</dt><dd>Three or more similar items share a card. A request never hides in a stack.</dd></div>
+                <div id="ref-13-22"><dt>Decisions and shared threads</dt><dd>The agent can mark decisions and shared-thread items as done.</dd></div>
+                <div id="ref-13-29"><dt>Threads and steps</dt><dd>Solid cards have a message icon. Steps say “no thread”.</dd></div>
+                <div id="ref-13-32"><dt>Moves from the board</dt><dd>Moves between To do and Review show on the map too.</dd></div>
+              </dl>
+            </div>
+            <a class="text-link onward" href="#map-update">Next: Plan updates <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="map-update">
+            <a class="shot frame" href="images/tw2-web-map-update.webp" data-image="Know when a plan is old">
+              <img src="images/tw2-web-map-update.webp" width="2400" height="1350" loading="lazy" alt="A notice that the plan may be out of date, with an Ask for an update button above the map.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Know when a plan is old <em>New in 2.0.0</em></h3>
+              <p>The map shows when the agent last updated its plan, and warns you if that may be out of date.</p>
+              <ol>
+                <li>Check the time under the orchestrator’s name.</li>
+                <li>Choose <strong>Ask for an update</strong>.</li>
+                <li>Send your next message. The request goes with it.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-13-28"><dt>Ask for a plan or an update</dt><dd>Plan and update requests wait until the agent rests. A thread found organising others can offer Turn on Orchestrator at once.</dd></div>
+                <div id="ref-13-30"><dt>Plan date</dt><dd>Shows the last update. Warns when an unfinished plan has no date, or was updated over 30 minutes before the agent’s last completed turn.</dd></div>
+                <div id="ref-13-31"><dt>Cancel a request</dt><dd>Takes back a waiting request and keeps the map.</dd></div>
+              </dl>
+              <details>
+                <summary aria-label="2 more: Know when a plan is old">2 more</summary>
+                <dl>
+                  <div id="ref-13-26"><dt>Plan updates</dt><dd>Plan changes appear while the map is open. The last good plan stays if a read fails.</dd></div>
+                  <div id="ref-13-27"><dt>Plan and connection notices</dt><dd>Says what is missing, unreadable, circular, or not found.</dd></div>
+                </dl>
+              </details>
+            </div>
+            <a class="text-link onward" href="#map-switch">Next: Several plans <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="map-switch">
+            <a class="shot frame" href="images/tw2-web-map-switch.webp" data-image="Switch between orchestrators">
+              <img src="images/tw2-web-map-switch.webp" width="1920" height="1080" loading="lazy" alt="A menu of four orchestrators with their projects. The last one is settled.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Switch between orchestrators <em>New in 2.0.0</em></h3>
+              <p>Each orchestrator has its own map.</p>
+              <ol>
+                <li>Open the menu at the top left of the map.</li>
+                <li>Choose another one. Unfinished plans come first.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-13-9"><dt>Orchestrator menu</dt><dd>Lists every orchestrator, its project, and whether it is settled.</dd></div>
+                <div id="ref-13-10"><dt>Progress and Open orchestrator</dt><dd>Counts threads and steps, and links to the coordinating conversation.</dd></div>
+                <div id="ref-13-21"><dt>Filters on the map</dt><dd>Names any board filters that still narrow Next, and clears them.</dd></div>
+              </dl>
+            </div>
+            <a class="text-link onward" href="#open-home">Next: On and off <span aria-hidden="true">→</span></a>
+          </article>
+        </section>
+        <section class="goal" id="yours" aria-label="Customise the board">
+          <nav class="topics" aria-label="Customise the board">
+            <a href="#open-home">On and off</a>
+            <a href="#settings">Settings</a>
+            <a href="#themes">Themes</a>
+            <a href="#keyboard">Keyboard</a>
+            <a href="#install">Install</a>
+          </nav>
+          <article class="topic" id="open-home">
+            <a class="shot frame" href="images/tw2-web-open-home.webp" data-image="Switch Threadwall on or off">
+              <img src="images/tw2-web-open-home.webp" width="1440" height="810" loading="lazy" alt="The command palette finds Open Threadwall and Exit Threadwall for the word kanban.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Switch Threadwall on or off</h3>
+              <p>The board is your home screen, and the usual app is one shortcut away.</p>
+              <ol>
+                <li>Press <kbd>⌥⌘K</kbd> on macOS, or <kbd>Ctrl+Alt+K</kbd> elsewhere.</li>
+                <li>Press it again to return to the board.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-1-2"><dt>Threadwall in the sidebar</dt><dd>The four-card icon opens the board from the sidebar.</dd></div>
+                <div id="ref-1-5"><dt>⌥⌘K / Ctrl+Alt+K</dt><dd>The same switch from the board or a conversation.</dd></div>
+                <div id="ref-1-9"><dt>Context-sensitive Esc</dt><dd>Closes menus and stops runs first, then returns to the board.</dd></div>
+              </dl>
+              <details>
+                <summary aria-label="7 more: Switch Threadwall on or off">7 more</summary>
+                <dl>
+                  <div id="ref-1-1"><dt>Board as home</dt><dd>Opens first. Setup and direct links still work as usual.</dd></div>
+                  <div id="ref-1-3"><dt>Collapsed sidebar</dt><dd>The icon stays beside the toggle when the sidebar is closed.</dd></div>
+                  <div id="ref-1-4"><dt>Exit Threadwall</dt><dd>Brings back the usual home and keeps an open conversation open.</dd></div>
+                  <div id="ref-1-6"><dt>Command palette</dt><dd>Search for “kanban” to find the board.</dd></div>
+                  <div id="ref-1-7"><dt>Open a thread or draft</dt><dd>Opens the app’s own conversation, with your sidebar as you left it.</dd></div>
+                  <div id="ref-1-8"><dt>Back to Threadwall</dt><dd>Returns to the same filters, order, and scroll position.</dd></div>
+                  <div id="ref-1-10"><dt>Settings and other pages</dt><dd>Settings opens over the board. Other pages use the full window.</dd></div>
+                </dl>
+              </details>
+            </div>
+            <a class="text-link onward" href="#settings">Next: Settings <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="settings">
+            <a class="shot frame" href="images/tw2-web-settings.webp" data-image="Turn off what you don’t need">
+              <img src="images/tw2-web-settings.webp" width="2080" height="1170" loading="lazy" alt="The Threadwall settings page, with the main switch and four board switches turned on.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Turn off what you don’t need</h3>
+              <p>Review sections, Snoozed threads, Provider usage, and Route map each have a switch.</p>
+              <ol>
+                <li>Open <strong>Settings → Threadwall</strong>.</li>
+                <li>Turn off any part. The board changes at once.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-9-3"><dt>Board switches <em>New</em></dt><dd>Each part switches off at once, and can be reset.</dd></div>
+                <div id="ref-9-4"><dt>Saved view</dt><dd>Remembers your project, sort, groups, folds, and view.</dd></div>
+                <div id="ref-9-6"><dt>Data boundaries</dt><dd>No extra account, server, or analytics. Saved preferences contain no message text, titles, or searches.</dd></div>
+              </dl>
+              <details>
+                <summary aria-label="4 more: Turn off what you don’t need">4 more</summary>
+                <dl>
+                  <div id="ref-9-1"><dt>Threadwall switch</dt><dd>Makes the board home on this device.</dd></div>
+                  <div id="ref-9-2"><dt>Settings → Threadwall <em>New</em></dt><dd>Its own page, which you can find by searching Settings.</dd></div>
+                  <div id="ref-9-5"><dt>Storage feedback</dt><dd>Warns you if a choice could not be saved.</dd></div>
+                  <div id="ref-9-7"><dt>Control of conversations</dt><dd>Replies, approvals, and code review stay in the conversation.</dd></div>
+                </dl>
+              </details>
+            </div>
+            <a class="text-link onward" href="#themes">Next: Themes <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="themes">
+            <a class="shot frame" href="images/tw2-web-themes.webp" data-image="Match your theme">
+              <img src="images/tw2-web-themes.webp" width="3064" height="1724" loading="lazy" alt="The Route map of a software release in Spaceship Dark, with blue accents.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Match your theme</h3>
+              <p>The board and map follow any theme, in light and dark.</p>
+              <ol>
+                <li>Install Spaceship, Terminal, or Earth from the download.</li>
+                <li>Open <strong>Settings → Appearance</strong> and choose one.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-11-2"><dt>Threadwall Spaceship</dt><dd>Cool greys and blue accents.</dd></div>
+                <div id="ref-11-3"><dt>Threadwall Terminal</dt><dd>High-contrast monochrome.</dd></div>
+                <div id="ref-11-4"><dt>Threadwall Earth</dt><dd>Warm sand, deep green, and amber.</dd></div>
+              </dl>
+              <details>
+                <summary aria-label="5 more: Match your theme">5 more</summary>
+                <dl>
+                  <div id="ref-11-1"><dt>Existing theme support</dt><dd>Takes its colours, type, corners, and custom CSS.</dd></div>
+                  <div id="ref-11-5"><dt>Independent themes</dt><dd>Use them across the app, with or without the board.</dd></div>
+                  <div id="ref-11-6"><dt>Theme hooks</dt><dd>Documented selectors for your own themes.</dd></div>
+                  <div id="ref-11-7"><dt>Section and snooze styling <em>New</em></dt><dd>Headings and snoozed rows have their own selectors.</dd></div>
+                  <div id="ref-11-8"><dt>Map styling <em>New</em></dt><dd>Cards, lines, and areas on the map do too.</dd></div>
+                </dl>
+              </details>
+            </div>
+            <a class="text-link onward" href="#keyboard">Next: Keyboard <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="keyboard">
+            <a class="shot frame" href="images/tw2-web-keyboard.webp" data-image="Use your keyboard or a small window">
+              <img src="images/tw2-web-keyboard.webp" width="1920" height="1080" loading="lazy" alt="A narrower window with its filters on a second row. A card in Review has keyboard focus.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Use your keyboard or a small window</h3>
+              <p>Everything stays within reach of the arrow keys, and the controls fit narrow windows.</p>
+              <ol>
+                <li>Move between cards with the arrow keys.</li>
+                <li>Press <kbd>Enter</kbd> to open one.</li>
+                <li>Press <kbd>Esc</kbd> to return to the same card.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-10-1"><dt>Arrow keys and Enter</dt><dd>Arrows move through visible cards. Enter opens one.</dd></div>
+                <div id="ref-10-2"><dt>Keyboard focus</dt><dd>Focus returns to the card you left.</dd></div>
+                <div id="ref-10-4"><dt>Responsive controls</dt><dd>Controls wrap and shorten to fit.</dd></div>
+              </dl>
+              <details>
+                <summary aria-label="3 more: Use your keyboard or a small window">3 more</summary>
+                <dl>
+                  <div id="ref-10-3"><dt>Accessible labels and announcements</dt><dd>Screen readers hear each card’s status and accepted moves.</dd></div>
+                  <div id="ref-10-5"><dt>Independent scrolling</dt><dd>Each column scrolls alone. Reduced motion is respected.</dd></div>
+                  <div id="ref-10-6"><dt>Language</dt><dd>Board controls are in English. The app’s own text follows its language.</dd></div>
+                </dl>
+              </details>
+            </div>
+            <a class="text-link onward" href="#install">Next: Install <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="topic" id="install">
+            <a class="shot frame" href="images/tw2-web-install.webp" data-image="Install without going online">
+              <img src="images/tw2-web-install.webp" width="1600" height="1000" loading="lazy" alt="The installer says that Threadwall 2.0.0 is ready and shows which folder to choose.">
+            </a>
+            <div class="about">
+              <h3 tabindex="-1">Install without going online</h3>
+              <p>Each download is complete, and keeps your themes and earlier versions.</p>
+              <ol>
+                <li>Extract the ZIP and run <strong>Install Threadwall</strong>.</li>
+                <li>Choose the folder it shows in <strong>View → Use Custom Frontend…</strong></li>
+                <li>Choose <strong>Trust and Use</strong>.</li>
+              </ol>
+            </div>
+            <div class="facts">
+              <dl>
+                <div id="ref-12-1"><dt>Offline installation</dt><dd>Separate ZIPs for macOS, Windows, and Linux. No build tools or administrator access.</dd></div>
+                <div id="ref-12-4"><dt>Desktop trust</dt><dd>Nothing changes until you choose Trust and Use.</dd></div>
+                <div id="ref-12-5"><dt>Updates and rollback</dt><dd>Pick another version folder, or restore the bundled frontend.</dd></div>
+              </dl>
+              <details>
+                <summary aria-label="3 more: Install without going online">3 more</summary>
+                <dl>
+                  <div id="ref-12-2"><dt>File checks and preservation</dt><dd>Checks the files and protects what is already there.</dd></div>
+                  <div id="ref-12-3"><dt>Manual and selective installation</dt><dd>Choose the board folder yourself, or import one theme.</dd></div>
+                  <div id="ref-12-6"><dt>Independent identity</dt><dd>Its own name and icon, separate from T3 Code.</dd></div>
+                </dl>
+              </details>
+            </div>
+          </article>
+        </section>
+        </div>
+        <div class="finder" role="search" hidden>
+          <label for="find-control">Find a control</label>
+          <input id="find-control" type="search" autocomplete="off" spellcheck="false" placeholder="Try snooze, F2, or filter" aria-describedby="find-status">
+          <p class="note" id="find-status" role="status"></p>
+          <ul></ul>
+        </div>
       </div>
-      <figure>
-        <a class="frame" href="images/claude.webp" data-image="Claude · Provider limits">
-          <img src="images/claude.webp" width="1920" height="1080" loading="lazy"
-            alt="Claude’s amber ring shows 23% of the session left. The weekly allowance has 57% left.">
-        </a>
-        <figcaption>
-          Example limits for Claude
-          <a href="images/codex.webp" data-image="Codex · Provider limits"
-            data-alt="Codex has 82% of its session and 91% of its weekly allowance left.">See Codex <span aria-hidden="true">↗</span></a>
-        </figcaption>
-      </figure>
+      <details class="complete" hidden>
+        <summary>Browse all 156 features by name</summary>
+        <div></div>
+      </details>
+      <p class="note">Every feature is also in the <a href="https://github.com/carlosrudriguez/threadwall/blob/main/docs/features.md">full inventory</a>.</p>
     </section>
 
     <section class="wrap section" id="films" aria-labelledby="films-title">
       <h2 id="films-title">Threadwall in action</h2>
-      <div class="films">
-        <a href="reveal.mp4" data-film="From draft to Settled">
+      <div class="films" data-poster="images/tw2-web-poster-features.webp" data-notes="features-notes.vtt">
+        <a href="features.mp4" data-film="Threadwall features">
           <div class="poster frame">
-            <img src="images/reveal.jpg" width="1280" height="720" alt="" loading="lazy">
+            <img src="images/tw2-web-poster-features.webp" width="1920" height="1080" alt="" loading="lazy">
             <span class="play" aria-hidden="true">▶</span>
           </div>
-          <h3>From draft to Settled <time datetime="PT35S">0:35</time></h3>
-          <p>Start a thread, answer a question, and move a reviewed card into Settled.</p>
+          <h3>Threadwall features <time datetime="PT1M15S">1:15</time></h3>
+          <p>Follow a build from To do to Settled and a release plan on the Route map. See search, filters, project groups, provider limits, and themes.</p>
         </a>
-        <a href="features.mp4" data-film="Finding the right thread">
-          <div class="poster frame">
-            <img src="images/controls.webp" width="1920" height="1080" alt="" loading="lazy">
-            <span class="play" aria-hidden="true">▶</span>
-          </div>
-          <h3>Finding the right thread <time datetime="PT40S">0:40</time></h3>
-          <p>Filter by status, group by project, answer a question, and check the session and weekly limits for Codex and Claude.</p>
-        </a>
+        <details class="chapters">
+          <summary>Jump to a chapter</summary>
+          <ul>
+            <li><a href="features.mp4#t=0" data-film="Features · The board"><time datetime="PT0S">0:00</time> The board</a></li>
+            <li><a href="features.mp4#t=25" data-film="Features · Route map"><time datetime="PT25S">0:25</time> Route map</a></li>
+            <li><a href="features.mp4#t=45" data-film="Features · Search and filters"><time datetime="PT45S">0:45</time> Search and filters</a></li>
+            <li><a href="features.mp4#t=53" data-film="Features · Group by project"><time datetime="PT53S">0:53</time> Group by project</a></li>
+            <li><a href="features.mp4#t=61" data-film="Features · Next thread and usage"><time datetime="PT1M1S">1:01</time> Next thread and usage</a></li>
+            <li><a href="features.mp4#t=67.12" data-film="Features · Themes"><time datetime="PT1M7S">1:07</time> Themes</a></li>
+          </ul>
+        </details>
       </div>
-      <p class="note">Both demos use fictional threads, example limits, and staged interactions. English captions are available.</p>
+      <p class="note">Short on time? Watch the <a href="#intro">30-second demo</a>. Both films use staged examples with fictional coding threads and limits. Turn on English captions in the player. The features film also has a track with notes on the controls.</p>
+      <noscript>
+        <p class="note">
+          Caption files
+          <a href="reveal.vtt">Demo</a> ·
+          <a href="features.vtt">Features</a> ·
+          <a href="features-notes.vtt">Features control notes</a>
+        </p>
+      </noscript>
     </section>
 
     <section class="wrap section install" id="download" aria-labelledby="download-title">
       <div>
         <h2 id="download-title">Get Threadwall</h2>
-        <p class="lead">Threadwall 1.1.1 · Tested with <strong>T3 Code desktop 0.1.18</strong>.</p>
+        <p class="lead">Threadwall 2.0.0 · Tested with <strong>T3 Code desktop 0.1.18</strong>.</p>
         <div class="downloads">
-          <a href="https://github.com/carlosrudriguez/threadwall/releases/download/v1.1.1/Threadwall-1.1.1-macOS.zip">macOS <span>ZIP ↓</span></a>
-          <a href="https://github.com/carlosrudriguez/threadwall/releases/download/v1.1.1/Threadwall-1.1.1-Windows.zip">Windows <span>ZIP ↓</span></a>
-          <a href="https://github.com/carlosrudriguez/threadwall/releases/download/v1.1.1/Threadwall-1.1.1-Linux.zip">Linux <span>ZIP ↓</span></a>
+          <a href="https://github.com/carlosrudriguez/threadwall/releases/download/v2.0.0/Threadwall-2.0.0-macOS.zip">macOS <span>ZIP ↓</span></a>
+          <a href="https://github.com/carlosrudriguez/threadwall/releases/download/v2.0.0/Threadwall-2.0.0-Windows.zip">Windows <span>ZIP ↓</span></a>
+          <a href="https://github.com/carlosrudriguez/threadwall/releases/download/v2.0.0/Threadwall-2.0.0-Linux.zip">Linux <span>ZIP ↓</span></a>
         </div>
         <p class="note">Each download includes the board and all three optional themes. Installation works offline.</p>
         <p class="note">You can update T3 Code and keep using Threadwall as long as the two remain compatible.</p>

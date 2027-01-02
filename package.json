@@ -1,7 +1,7 @@
 {
   "name": "threadwall",
   "private": true,
-  "version": "1.1.1",
+  "version": "2.0.0",
   "type": "module",
   "description": "An unofficial thread board for the T3 Code desktop app, with optional themes",
   "license": "MIT",

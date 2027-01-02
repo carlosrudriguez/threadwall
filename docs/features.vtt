@@ -1,59 +1,103 @@
 WEBVTT
 
-00:00:00.000 --> 00:00:02.700
-[Music] The board opens
-in Terminal Dark.
+00:00:00.000 --> 00:00:02.500
+[Music builds] Working turns to Done.
 
-00:00:02.700 --> 00:00:04.950
-Work starts on
-the launch page.
+00:00:02.500 --> 00:00:05.550
+101 threads.
 
-00:00:04.950 --> 00:00:09.350
-[Clicks] Questions,
-approvals, unread threads.
+00:00:05.550 --> 00:00:09.000
+One card in To do.
+Build the web client.
 
-00:00:09.350 --> 00:00:13.720
-Group by project sorts
-cards within each column.
+00:00:09.000 --> 00:00:11.000
+[Chime] The build starts.
 
-00:00:13.720 --> 00:00:15.950
-Select one project.
+00:00:11.000 --> 00:00:13.380
+TypeScript compiles.
 
-00:00:15.950 --> 00:00:17.900
-Search for “launch”.
+00:00:13.380 --> 00:00:16.300
+The result lands in Review.
 
-00:00:17.900 --> 00:00:20.200
-[Click] Compact cards.
+00:00:16.300 --> 00:00:18.400
+All checks passed.
 
-00:00:20.200 --> 00:00:22.780
-Only Working and Review
-remain on screen.
+00:00:18.400 --> 00:00:20.280
+Your move.
 
-00:00:22.780 --> 00:00:24.800
-“Which theme
-should we feature?”
+00:00:20.280 --> 00:00:23.000
+[Click] The card lifts.
 
-00:00:24.800 --> 00:00:27.060
-[Typing] “Lead with
-Terminal Dark.”
+00:00:23.000 --> 00:00:25.000
+[Bass hit] Settled.
 
-00:00:27.060 --> 00:00:29.420
-Pick launch artwork
-resumes work.
+00:00:25.000 --> 00:00:27.830
+[Click] One plan connects 64 threads.
 
-00:00:29.420 --> 00:00:30.880
-The card returns to Review.
+00:00:27.830 --> 00:00:30.150
+One approval holds up five tasks.
 
-00:00:30.880 --> 00:00:32.800
-Codex session and weekly limits.
+00:00:30.150 --> 00:00:33.000
+The critical route lights up.
 
-00:00:32.800 --> 00:00:35.240
-Claude shows 23% left
-and the time to reset.
+00:00:33.000 --> 00:00:35.400
+Tests, staging, rollback and a tag.
 
-00:00:35.240 --> 00:00:36.700
-The full board comes into view.
+00:00:35.400 --> 00:00:37.300
+The migration needs approval.
 
-00:00:36.700 --> 00:00:40.000
-Threadwall [Music fades]
-An unofficial project.
+00:00:37.300 --> 00:00:39.000
+Migration settled. Index ready.
+
+00:00:39.000 --> 00:00:41.550
+Indexing starts.
+
+00:00:41.550 --> 00:00:43.550
+[Click] Six areas, one plan.
+
+00:00:43.550 --> 00:00:45.000
+The CLI tasks appear.
+
+00:00:45.000 --> 00:00:46.700
+Search Orchard Web.
+
+00:00:46.700 --> 00:00:49.600
+[Typing] One match for v2.4.
+
+00:00:49.600 --> 00:00:52.050
+Two approvals need attention.
+
+00:00:52.050 --> 00:00:53.000
+The board refills.
+
+00:00:53.000 --> 00:00:54.550
+Every project. In its place.
+
+00:00:54.550 --> 00:00:56.650
+[Click] Group by project.
+
+00:00:56.650 --> 00:00:58.600
+Cards slide into place.
+
+00:00:58.600 --> 00:01:01.000
+Orchard Web, API and CLI.
+
+00:01:01.000 --> 00:01:03.320
+Next opens a migration request.
+
+00:01:03.320 --> 00:01:05.290
+Codex has 82% left this session.
+
+00:01:05.290 --> 00:01:07.120
+Claude has 23% left this session.
+
+00:01:07.120 --> 00:01:10.020
+Light and dark themes sweep across.
+
+00:01:10.020 --> 00:01:12.000
+The display pulls back.
+
+00:01:12.000 --> 00:01:15.000
+[Music fades] Threadwall
+threadwall.carlosrodriguez.mx
+

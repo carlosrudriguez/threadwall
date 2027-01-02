@@ -1,5 +1,5 @@
 /**
- * Enhance the static screenshots, guided tour, and two film links in index.html.
+ * Enhance the static screenshots, guided tour, task explorer, and film links in index.html.
  * Native links remain usable without JavaScript. The viewer requests a film only on activation.
  */
 const one = selector => document.querySelector(selector);
@@ -127,6 +127,128 @@ function walkthrough() {
   layout();
 }
 
+// One topic shows at a time. Its address, the finder, and the complete list all lead to the same place.
+function featureExplorer() {
+  const explorer = one(".explorer");
+  const stage = one(".stage");
+  const input = one("#find-control");
+  const status = one("#find-status");
+  const results = one(".finder ul");
+  const complete = one(".complete");
+  const visibleResults = 6;
+  const entries = all(".facts dt").map(term => {
+    const row = term.parentElement;
+    const topic = row.closest(".topic");
+    const title = topic.querySelector("h3").firstChild.data.trim();
+    const name = term.firstChild.data.trim();
+    const words = [name, row.textContent, title, topic.closest(".goal").ariaLabel].join(" ").toLowerCase();
+    return { row, name, title, words };
+  });
+
+  function inStage(link) {
+    const target = link.hash && document.getElementById(link.hash.slice(1));
+    return target && stage.contains(target) ? target : null;
+  }
+
+  function show(target) {
+    const topic = target.closest(".topic") || target.querySelector(".topic");
+    const goal = topic.closest(".goal");
+    for (const part of all(".goal, .topic")) part.classList.toggle("on", part === goal || part === topic);
+    for (const link of all(".goals a, .topics a")) {
+      if ([goal.id, topic.id].includes(link.hash.slice(1))) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    }
+    one(".found")?.classList.remove("found");
+    if (!target.matches(".facts div")) return;
+    target.classList.add("found");
+    target.tabIndex = -1;
+    const more = target.closest("details");
+    if (more) more.open = true;
+  }
+
+  // Chosen controls and the next topic take focus. A tab keeps it, so the arrow keys carry on from there.
+  function follow(link, target) {
+    show(target);
+    history.replaceState(null, "", link.hash);
+    const isControl = target.matches(".facts div");
+    if (isControl) target.focus({ preventScroll: true });
+    else if (link.matches(".onward")) target.querySelector("h3").focus({ preventScroll: true });
+    const place = isControl ? target : stage;
+    const { top, bottom } = place.getBoundingClientRect();
+    if (isControl ? top < 0 || bottom > innerHeight : top < 0 || top > innerHeight / 2) {
+      place.scrollIntoView({ block: isControl ? "center" : "start" });
+    }
+  }
+
+  function resultLink({ row, name, title }, withTopic) {
+    const item = document.createElement("li");
+    const link = document.createElement("a");
+    link.href = "#" + row.id;
+    link.append(name);
+    if (withTopic) link.append(Object.assign(document.createElement("span"), { textContent: title }));
+    item.append(link);
+    return item;
+  }
+
+  function search() {
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const rank = entry => words.every(word => entry.name.toLowerCase().includes(word)) ? 0 : 1;
+    const found = words.length ? entries.filter(entry => words.every(word => entry.words.includes(word))) : [];
+    found.sort((a, b) => rank(a) - rank(b));
+    results.replaceChildren(...found.slice(0, visibleResults).map(entry => resultLink(entry, true)));
+    const hidden = found.length - visibleResults;
+    if (!words.length) status.textContent = "";
+    else if (!found.length) status.textContent = "No matches. Try another word, or browse the full list below.";
+    else status.textContent = `${found.length} ${found.length === 1 ? "match" : "matches"}` + (hidden > 0 ? `, first ${visibleResults} shown` : "");
+  }
+
+  function listEverything() {
+    const groups = all(".goal").flatMap(goal => {
+      const heading = Object.assign(document.createElement("p"), { textContent: goal.ariaLabel });
+      const list = document.createElement("ul");
+      list.append(...entries.filter(entry => goal.contains(entry.row)).map(entry => resultLink(entry, false)));
+      return [heading, list];
+    });
+    complete.lastElementChild.replaceChildren(...groups);
+  }
+
+  document.addEventListener("click", event => {
+    const link = event.target.closest('a[href^="#"]');
+    const target = link && followsLink(event) && inStage(link);
+    if (!target) return;
+    if (!one("#features").contains(link)) return show(target);
+    event.preventDefault();
+    follow(link, target);
+  });
+  for (const list of all(".goals, .topics")) {
+    list.addEventListener("keydown", event => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      if (!step || event.metaKey || event.ctrlKey || event.altKey) return;
+      event.preventDefault();
+      const links = [...list.children];
+      links.at((links.indexOf(document.activeElement) + step) % links.length).focus();
+    });
+  }
+  input.addEventListener("input", search);
+  input.addEventListener("keydown", event => {
+    if (event.key === "Enter") results.querySelector("a")?.click();
+    if (event.key !== "Escape") return;
+    input.value = "";
+    search();
+  });
+  complete.addEventListener("toggle", listEverything, { once: true });
+  addEventListener("hashchange", () => {
+    const target = inStage(location);
+    if (target) show(target);
+  });
+
+  const linked = inStage(location);
+  show(linked || one(".goal"));
+  explorer.classList.add("live");
+  one(".finder").hidden = complete.hidden = false;
+  if (linked) linked.scrollIntoView();
+}
+
 function mediaViewer() {
   const dialog = one("dialog");
   if (!dialog.showModal) return;
@@ -156,7 +278,28 @@ function mediaViewer() {
     zoom.hidden = true;
   }
 
+  function clear() {
+    const video = viewer.querySelector("video");
+    if (video) {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    }
+    viewer.replaceChildren();
+    viewer.classList.remove("zoomed");
+    viewer.removeAttribute("tabindex");
+    zoom.textContent = "Zoom in";
+  }
+
+  function englishTrack(kind, label, src) {
+    const track = Object.assign(document.createElement("track"), { kind, label, srclang: "en", src });
+    // Captions start at the top, in the band that with-captions adds above the picture.
+    track.addEventListener("load", () => { for (const cue of track.track.cues) cue.line = 0; });
+    return track;
+  }
+
   function open(link) {
+    clear();
     const film = link.dataset.film;
     const isBoard = !!link.closest(".board");
     const media = document.createElement(film ? "video" : "img");
@@ -165,15 +308,15 @@ function mediaViewer() {
     if (film) {
       media.controls = true;
       media.playsInline = true;
-      const poster = one(`.films a[href="${link.getAttribute("href")}"] img`);
-      if (poster) media.poster = poster.src;
+      // Chapter links share the poster and notes of their film.
+      const { poster, notes } = link.closest("[data-poster]").dataset;
+      media.poster = poster;
       media.setAttribute("aria-label", film);
-      const captions = document.createElement("track");
-      captions.kind = "captions";
-      captions.label = "English";
-      captions.srclang = "en";
-      captions.src = link.href.replace(/\.mp4$/, ".vtt");
-      media.append(captions);
+      media.append(englishTrack("captions", "English", link.href.replace(/\.mp4(#.*)?$/, ".vtt")));
+      if (notes) media.append(englishTrack("subtitles", "English · Control notes", notes));
+      media.textTracks.addEventListener("change", () => {
+        media.classList.toggle("with-captions", [...media.textTracks].some(track => track.mode === "showing"));
+      });
     } else {
       const original = isBoard ? one(".screen img") : link.querySelector("img");
       media.alt = original?.alt || link.dataset.alt || link.dataset.image;
@@ -187,7 +330,7 @@ function mediaViewer() {
     media.addEventListener("error", () => {
       if (viewer.contains(media)) fallback(link);
     }, { once: true });
-    viewer.replaceChildren(media);
+    viewer.append(media);
     media.src = link.href;
     dialog.showModal();
     if (isBoard && matchMedia("(max-width: 44rem)").matches) toggleZoom();
@@ -206,20 +349,11 @@ function mediaViewer() {
   dialog.addEventListener("click", event => {
     if (event.target === dialog) dialog.close();
   });
-  dialog.addEventListener("close", () => {
-    const video = viewer.querySelector("video");
-    if (video) {
-      video.pause();
-      video.removeAttribute("src");
-      video.load();
-    }
-    viewer.replaceChildren();
-    viewer.classList.remove("zoomed");
-    viewer.removeAttribute("tabindex");
-    zoom.textContent = "Zoom in";
-  });
+  // The close event arrives late, so a reopened viewer must keep its new media.
+  dialog.addEventListener("close", () => { if (!dialog.open) clear(); });
 }
 
 gallery();
 walkthrough();
+featureExplorer();
 mediaViewer();

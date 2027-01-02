@@ -137,7 +137,7 @@ time { color: var(--steel); font-size: var(--label); font-weight: 400; letter-sp
 }
 .frame:hover { --corner: linear-gradient(var(--accent), var(--accent)); }
 .screen, .poster, .step-shot { padding: var(--hairline); }
-.screen a, .step-shot, .usage .frame { cursor: zoom-in; }
+.screen a, .step-shot, .shot { cursor: zoom-in; }
 .screen img, .poster img { width: 100%; }
 .screen a:focus-visible { outline-offset: -4px; }
 figcaption, .note { font-size: var(--small); color: var(--steel); }
@@ -152,17 +152,14 @@ h3 { font-size: 1.125rem; letter-spacing: -.03em; }
 strong { color: var(--ink); font-weight: 500; }
 kbd { padding: 0 .33em; border: var(--rule); font: .9em var(--mono); color: var(--ink); }
 .lead { color: var(--tick); margin-top: var(--md); max-width: 65ch; }
-.steps, .films, .usage, .install { display: grid; grid-template-columns: 1fr 1fr; gap: var(--xl); }
-.usage { align-items: center; }
-.usage figcaption a { color: var(--ink); }
-.usage figcaption a:hover { color: var(--accent); }
+.steps, .install { display: grid; grid-template-columns: 1fr 1fr; gap: var(--xl); }
 .steps, .films { margin-top: var(--xl); }
 .steps p, .films p { color: var(--steel); margin-top: var(--sm); }
 .step-shot { margin-top: var(--space); }
 .step-shot img { aspect-ratio: 16/9; width: 100%; }
-.steps article:first-child img { width: 72%; }
 .text-link { display: inline-block; margin-top: var(--lg); color: var(--ink); }
 .text-link span { margin-left: var(--xs); }
+.films a { display: block; }
 .films h3 { margin-top: var(--lg); gap: var(--md); }
 .films p { max-width: 52ch; }
 .poster .play {
@@ -195,11 +192,82 @@ footer.wrap { padding-block: var(--lg) var(--xl); }
 footer .brand { font-size: 1rem; }
 footer .note { margin-top: var(--sm); }
 
+/* One task at a time. The address picks the topic, so links into the explorer also work without JavaScript. */
+.lead a, .note a { color: var(--ink); text-decoration: underline; text-underline-offset: .25em; }
+.lead a:hover, .note a:hover, .example a:hover { color: var(--accent); }
+.explorer { display: grid; grid-template: auto 1fr / 16.5rem minmax(0, 1fr); gap: var(--xl) clamp(var(--xl), 4vw, 3.5rem); margin-top: var(--xl); }
+.stage { grid-area: 1 / 2 / span 2; }
+.goals, .topics { text-transform: none; letter-spacing: -.02em; }
+.goals { display: block; align-self: start; border-top: var(--rule); font-size: 1rem; }
+.goals a { display: flex; align-items: center; gap: var(--sm); min-height: 3rem; padding-block: var(--sm); border-bottom: var(--rule); color: var(--tick); line-height: 1.35; }
+.goals a::after { content: "→"; margin-left: auto; color: transparent; }
+.goals [aria-current] { color: var(--accent); }
+.goals [aria-current]::after { color: inherit; }
+.finder { font-size: var(--small); }
+.finder label { color: var(--ink); }
+.finder input {
+  width: 100%; margin-top: var(--sm); padding: var(--md); font: inherit; color: var(--value);
+  border: var(--hairline) solid var(--edge); border-radius: var(--radius); background: var(--base);
+}
+.finder input::placeholder { color: var(--steel); opacity: 1; }
+.finder .note { margin-top: var(--sm); }
+.finder ul, .complete ul, .chapters ul { margin: 0; padding: 0; list-style: none; }
+.finder li, .complete li, .chapters li { margin: 0; padding: 0; }
+.finder li a { display: block; padding-block: var(--sm); border-top: var(--rule); color: var(--ink); line-height: 1.4; }
+.finder li span { display: block; color: var(--steel); }
+:is(.finder, .complete, .chapters) li a:hover { color: var(--accent); }
+.topics { flex-wrap: wrap; gap: var(--xs); margin-bottom: var(--space); font-size: var(--small); }
+.topics a { padding: var(--sm) var(--md); border: var(--hairline) solid transparent; border-radius: var(--radius); color: var(--steel); }
+.topics a:hover { color: var(--value); border-color: var(--line); }
+.topics [aria-current] { color: var(--value); border-color: var(--edge); background: var(--panel); }
+.topic { display: grid; grid-template-columns: 1fr 1fr; gap: var(--lg) var(--xl); align-items: start; }
+.goal, .topic { scroll-margin-top: var(--lg); }
+.topic + .topic { margin-top: var(--section); }
+.live .topic + .topic { margin-top: 0; }
+.live .goal:not(.on), .live .topic:not(.on) { display: none; }
+.shot { grid-column: 1 / -1; padding: var(--hairline); overflow: hidden; }
+.shot img { width: 100%; aspect-ratio: 16 / 9; }
+.example { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: var(--md); margin-top: calc(-1 * var(--md)); font-size: var(--small); color: var(--steel); }
+.example a { color: var(--ink); }
+.about h3 { font-size: 1.375rem; letter-spacing: -.045em; }
+.about h3:focus { outline: none; }
+.about p { margin-top: var(--sm); color: var(--tick); }
+.about ol { margin-top: var(--space); padding-left: 4ch; }
+.about li + li { margin-top: var(--sm); }
+:is(h3, dt, .goals) em { color: var(--accent); font-size: var(--label); font-style: normal; font-weight: 400; letter-spacing: normal; white-space: nowrap; }
+.facts { font-size: var(--small); }
+.facts dl { margin: 0; }
+.facts dl div { padding-block: .6rem; border-bottom: var(--rule); }
+.facts > dl div:first-child { padding-top: var(--xs); }
+.facts dt { color: var(--ink); }
+.facts dd { margin: 0; color: var(--steel); }
+.facts div:focus { outline: none; }
+.facts .found dt { color: var(--accent); }
+.facts summary, .complete summary, .chapters summary { width: fit-content; padding-block: var(--md); color: var(--ink); cursor: pointer; }
+.facts summary:hover, .complete summary:hover, .chapters summary:hover { color: var(--accent); }
+.onward { grid-column: 1 / -1; justify-self: end; margin-top: 0; text-transform: none; letter-spacing: normal; font-size: var(--small); }
+.complete, .chapters { margin-top: var(--lg); border-block: var(--rule); font-size: var(--small); }
+.complete > div { columns: 3; column-gap: var(--xl); padding-bottom: var(--lg); }
+.complete p { margin-top: var(--md); color: var(--steel); break-after: avoid; }
+.complete li a { display: block; padding-block: .2rem; }
+.chapters ul { columns: 3; column-gap: var(--xl); padding-bottom: var(--md); }
+.chapters li { break-inside: avoid; }
+.chapters li a { padding-block: var(--sm); color: var(--ink); }
+.chapters time { display: inline-block; min-width: 5ch; }
+@supports selector(:has(a)) {
+  .explorer:not(.live):has(.stage :target) .goal:not(:target, :has(:target)),
+  .explorer:not(.live):not(:has(.stage :target)) .goal + .goal,
+  .explorer:not(.live) .goal:has(.topic:target, .topic :target) .topic:not(:target, :has(:target)),
+  .explorer:not(.live) .goal:not(:has(.topic:target, .topic :target)) .topic + .topic { display: none; }
+  .explorer:not(.live) .topic + .topic { margin-top: 0; }
+}
+
 /* A single native dialog keeps focus, Escape, and playback local to the open media. */
 html:has(dialog[open]) { overflow: hidden; }
 dialog {
   --head: 3.75rem;
   --view: calc(95dvh - var(--head) - 2 * var(--hairline));
+  --film: min(96vw, 100rem, calc(var(--view) * 16 / 11));
   width: min(96vw, 100rem); max-width: none; max-height: 95dvh;
   padding: 0; border: var(--rule); background: var(--base); color: var(--text);
 }
@@ -210,10 +278,18 @@ dialog button { padding-block: var(--md); white-space: nowrap; }
 #viewer { max-height: var(--view); overflow: auto; overscroll-behavior: contain; }
 #viewer :is(img, video) { width: 100%; max-height: var(--view); margin: auto; }
 #viewer video { aspect-ratio: 16 / 9; }
+/* Captions sit in a band above the picture, so they never cover it. */
+#viewer video.with-captions { width: min(100%, var(--film)); aspect-ratio: 16 / 11; object-position: bottom; }
 #viewer video::cue {
-  font-size: clamp(.75rem, min(2.2vw, 3.8dvh), 2.25rem);
+  font-family: system-ui, sans-serif;
+  font-size: clamp(.75rem, calc(var(--film) * .024), 2.25rem);
   background: var(--shade); color: var(--value);
+  /* A system caption style can clear the background. This box stays, black or white against its text colour. */
+  background-image: linear-gradient(oklch(from currentColor calc((.6 - l) * 1000) 0 0 / .92) 0 100%);
 }
+/* A system caption size multiplies these bases: a font size in Chrome, the height of the caption area in Safari. */
+#viewer video::-webkit-media-text-track-display { font-size: clamp(.47rem, calc(var(--film) * .0195), 2rem) !important; }
+#viewer video::-webkit-media-text-track-container { height: 64% !important; }
 #viewer img { width: auto; cursor: zoom-in; }
 #viewer.zoomed img { max-height: none; max-width: none; width: auto; min-width: 125%; cursor: zoom-out; }
 #viewer.zoomed .large-board { width: 90rem; }
@@ -237,6 +313,13 @@ dialog button { padding-block: var(--md); white-space: nowrap; }
   .interactive .step-shot[inert] { visibility: hidden; opacity: 0; }
 }
 @media (max-width: 55.99rem) {
+  .explorer { display: block; }
+  .stage { margin-top: var(--lg); }
+  .goals { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--lg); align-items: stretch; font-size: var(--small); }
+  .goals a::after { display: none; }
+  .finder { margin-top: var(--lg); }
+  .finder input { font-size: 1rem; }
+  .complete > div, .chapters ul { columns: 2; }
   .hero-copy { padding-block: 3.5rem; }
   .hero-shot { width: 48%; }
   h1 { font-size: 3.8vw; }
@@ -244,7 +327,7 @@ dialog button { padding-block: var(--md); white-space: nowrap; }
   .tools { gap: var(--md); }
   .label { display: none; }
   .choices a, .modes button { padding-inline: var(--sm); }
-  .steps, .films { gap: var(--lg); }
+  .steps { gap: var(--lg); }
   .steps article { display: flex; flex-direction: column; }
   .steps p { margin-bottom: var(--space); }
   .step-shot { margin-top: auto; }
@@ -255,7 +338,7 @@ dialog button { padding-block: var(--md); white-space: nowrap; }
   .brand { font-size: 1.0625rem; gap: var(--sm); }
   .brand img { width: 1.5rem; }
   .masthead nav { font-size: .6875rem; }
-  .masthead nav a[href="#board"], .wide-label { display: none; }
+  .masthead nav a:is([href="#board"], [href="#tour"]), .wide-label { display: none; }
   .short-label { display: inline; }
   .hero-copy { padding-block: 2.75rem var(--lg); }
   .hero .wrap { display: flex; flex-direction: column-reverse; }
@@ -270,8 +353,13 @@ dialog button { padding-block: var(--md); white-space: nowrap; }
   .modes:not([hidden]) + .expand { margin-left: auto; }
   .choices a, .modes button { padding-inline: .375rem; }
   .tools, figcaption, footer nav { font-size: .6875rem; }
-  .steps, .films, .usage, .install { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
-  .steps article, .films a { display: block; }
+  .steps, .install { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+  .explorer { margin-top: var(--lg); }
+  .topic { grid-template-columns: minmax(0, 1fr); gap: var(--lg); }
+  .topics { margin-inline: calc(-1 * var(--md)); margin-bottom: var(--md); }
+  .complete > div, .chapters ul { columns: 1; }
+  .complete li a { padding-block: var(--sm); }
+  .steps article { display: block; }
   .films h3 { margin-top: var(--space); }
   .install h3 { margin-top: 0; }
   footer .bar { flex-wrap: wrap; }
