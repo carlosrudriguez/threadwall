@@ -12,7 +12,7 @@
 
 This fictional Orchard v2.4 release has **101 threads** across three projects. Three of them are snoozed. [Open the full-size board](docs/images/tw2-terminal-dark.png).
 
-[Project website](https://threadwall.carlosrodriguez.mx/) · [Watch both captioned films](https://threadwall.carlosrodriguez.mx/#films).
+[Project website](https://threadwall.carlosrodriguez.mx/) · [Watch the captioned films](https://threadwall.carlosrodriguez.mx/#films).
 
 ## Install Threadwall 2.0.0
 
@@ -59,23 +59,15 @@ The [guide](docs/guide.md) is the full control reference, with shortcuts and [th
 
 ## Check provider limits
 
-<details>
-<summary>See the two usage popovers</summary>
-
 | Codex · 82% left | Claude · 23% left |
 | --- | --- |
 | ![Codex has 82% of the session and 91% of the weekly allowance left.](docs/images/tw2-codex.png) | ![Claude has 23% of the session and 57% of the weekly allowance left.](docs/images/tw2-claude.png) |
 
 Rings stay visible between runs and follow the project selection, even when a search or quick filter hides the cards. They turn amber at 25% and red at 10%. Dashed red means 0%, and dotted means a current reading is unavailable.
 
-</details>
-
 ## Optional themes
 
 Use the built-in **T3 Code** theme, or choose from three optional themes that work throughout the app, with or without the board.
-
-<details>
-<summary>See the built-in look and six theme previews</summary>
 
 ![Threadwall in the built-in T3 Code theme, dark mode.](docs/images/tw2-stock-dark.png)
 
@@ -84,8 +76,6 @@ Use the built-in **T3 Code** theme, or choose from three optional themes that wo
 | **Threadwall Spaceship** | ![Threadwall Spaceship in dark mode.](docs/images/tw2-spaceship-dark.png) | ![Threadwall Spaceship in light mode.](docs/images/tw2-spaceship-light.png) |
 | **Threadwall Terminal** | ![Threadwall Terminal in dark mode.](docs/images/tw2-terminal-dark.png) | ![Threadwall Terminal in light mode.](docs/images/tw2-terminal-light.png) |
 | **Threadwall Earth** | ![Threadwall Earth in dark mode.](docs/images/tw2-earth-dark.png) | ![Threadwall Earth in light mode.](docs/images/tw2-earth-light.png) |
-
-</details>
 
 ## Privacy
 
