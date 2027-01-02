@@ -1,0 +1,65 @@
+/**
+ * The theme deck in "Make it look like yours": three window frames, one in front, each with a dark and light divider.
+ * showcase.js gives every frame its place in the deck and moves the divider. The tokens come from site.css.
+ */
+.deck { --front: 0%; --turn: 16deg; --swap: 520ms cubic-bezier(.3,.7,.2,1); display: grid; margin-top: var(--lg); padding-block: var(--sm); perspective: 110rem; }
+.deck[data-current="1"] { --front: 12.5%; }
+.deck[data-current="2"] { --front: 25%; }
+.deck figure { grid-area: 1 / 1; position: relative; z-index: 3; width: 80%; --split: 80%; transform: translateX(var(--front)); }
+.deck [data-pos="1"] { z-index: 2; transform: translateX(calc(var(--front) + 18%)) rotateY(calc(-1 * var(--turn))) scale(.9); }
+.deck [data-pos="2"] { z-index: 1; transform: translateX(calc(var(--front) + 33%)) rotateY(calc(-1 * var(--turn))) scale(.8); }
+.deck [data-pos="-1"] { z-index: 2; transform: translateX(calc(var(--front) - 18%)) rotateY(var(--turn)) scale(.9); }
+.deck [data-pos="-2"] { z-index: 1; transform: translateX(calc(var(--front) - 33%)) rotateY(var(--turn)) scale(.8); }
+.deck figure:not([data-pos="0"]) .frame { filter: brightness(.55); }
+.deck figure:not([data-pos="0"]):hover .frame { filter: brightness(.8); border-color: var(--accent); }
+/* A window behind shows only its dark side, so each theme is recognisable from its edge. */
+.deck figure:not([data-pos="0"]) .light { clip-path: inset(0 0 0 100%); }
+.deck figure:not([data-pos="0"]) .grip, .deck figure:not([data-pos="0"]) .shots::before, .deck figure:not([data-pos="0"]) .shots::after { opacity: 0; }
+.deck .frame::before { content: attr(data-name) " · screenshot"; content: attr(data-name) " · screenshot" / ""; }
+
+/* Dark fills the picture, and light covers it from the divider to the right edge. */
+.shots { position: relative; }
+.shots img { aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
+.shots .light { position: absolute; inset: 0; height: 100%; clip-path: inset(0 0 0 var(--split)); }
+.shots::before, .shots::after {
+  position: absolute; z-index: 1; bottom: var(--md); padding: var(--xs) var(--md); border-radius: var(--pill);
+  background: var(--shade); color: var(--value); font-size: var(--label); pointer-events: none;
+}
+.shots::before { content: "Dark"; content: "Dark" / ""; left: var(--md); }
+.shots::after { content: "Light"; content: "Light" / ""; right: var(--md); }
+.shots input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; appearance: none; cursor: ew-resize; touch-action: pan-y; }
+.shots input::-webkit-slider-thumb { appearance: none; width: var(--hairline); height: 100vh; }
+.shots input::-moz-range-thumb { width: var(--hairline); height: 100vh; border: 0; }
+.grip { position: absolute; z-index: 1; inset: 0 auto 0 var(--split); width: 2px; margin-left: -1px; background: var(--accent); pointer-events: none; }
+.grip::after {
+  content: "‹ ›"; position: absolute; top: 50%; left: 50%; translate: -50% -50%; display: grid; place-items: center;
+  width: 2.5rem; height: 2.5rem; border-radius: var(--pill); background: var(--accent); color: var(--base); font-weight: 700; white-space: nowrap;
+}
+.shots:has(input:focus-visible) .grip::after { outline: 2px solid var(--value); outline-offset: 3px; }
+.bring { position: absolute; inset: 0; z-index: 3; }
+
+/* The names under the deck do the same as a click on a window. */
+.tools { padding-top: var(--lg); gap: var(--lg); color: var(--steel); flex-wrap: wrap; }
+.choices { gap: var(--space); }
+.choices button { padding-block: var(--sm); color: var(--steel); box-shadow: inset 0 -2px transparent; }
+.choices button:hover { color: var(--value); }
+.choices [aria-pressed=true] { color: var(--value); box-shadow: inset 0 -2px var(--accent); }
+.hint { margin-right: auto; }
+.expand { gap: var(--sm); color: var(--text); }
+
+@media (max-width: 44rem) {
+  .deck { --turn: 12deg; }
+  .deck figure { width: 84%; }
+  .deck[data-current="1"] { --front: 9.5%; }
+  .deck[data-current="2"] { --front: 19%; }
+  .hint { display: none; }
+  .choices { width: 100%; }
+  .grip::after { width: 2rem; height: 2rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .deck figure { transition: transform var(--swap); }
+  .deck .frame { transition: filter var(--swap), border-color var(--ease); }
+  .shots .light { transition: clip-path var(--swap); }
+  .adjusted .light { transition: none; }
+  .grip, .shots::before, .shots::after { transition: opacity var(--swap); }
+}

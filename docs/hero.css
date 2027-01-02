@@ -1,0 +1,89 @@
+/**
+ * The live board in the hero: a small copy of Threadwall's columns and cards in Terminal Dark.
+ * Colours follow themes/source/terminal.json. hero.js moves the cards, and every size scales with the frame.
+ */
+.demo-frame { container-type: inline-size; }
+.demo-frame::before { content: "Demo"; content: "Demo" / ""; }
+.demo {
+  --alert: #f0592f;
+  --good: #3fb950;
+  --warn: #d29922;
+  --muted: #161616;
+  --dim: #212121;
+  --badge: #2a2350;
+  --badge-ink: #a995f5;
+  --dot: rgb(155 155 155 / 18%);
+  --scan: rgb(255 255 255 / 1.8%);
+  --mark: 1.35em;
+  --corner: linear-gradient(var(--tick), var(--tick));
+  --shield: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5zM11 7h2v7h-2zM11 16h2v2h-2z'/%3E%3C/svg%3E");
+  --laptop: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M4 5h16v11H4zM6 7v7h12V7zM2 18h20v2H2z'/%3E%3C/svg%3E");
+  --leaf: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M4 20C4 10 10 4 20 4c0 10-6 16-16 16zM4 20l9-9'/%3E%3C/svg%3E");
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4em; align-items: start;
+  aspect-ratio: 16 / 9; overflow: hidden; padding: 1.8em 1.8em 0;
+  font-size: clamp(.4375rem, .98cqw, .8125rem); line-height: 1.5; color: var(--steel);
+  background: radial-gradient(circle, var(--dot) 1px, transparent 1px) 0 0 / 2em 2em, var(--base);
+}
+.demo p { margin: 0; }
+.demo i { flex: none; display: grid; place-items: center; width: var(--mark); height: var(--mark); font-style: normal; line-height: 1; }
+
+/* Columns run past the bottom of the frame, as they do in a window that is shorter than the board. */
+.lane { position: relative; min-height: 100cqw; padding: 1.1em .9em; border: var(--hairline) solid var(--line); }
+.lane::before {
+  content: ""; position: absolute; inset: calc(-1 * var(--hairline)); pointer-events: none;
+  background: var(--corner) left top / 1em var(--hairline) no-repeat, var(--corner) left top / var(--hairline) 1em no-repeat,
+    var(--corner) right top / 1em var(--hairline) no-repeat, var(--corner) right top / var(--hairline) 1em no-repeat;
+}
+.lane-head { display: flex; align-items: center; gap: .8em; padding: 0 .3em 1.1em; text-transform: uppercase; letter-spacing: .2em; }
+.lane-head i { border: .12em solid; border-radius: 50%; font-size: 1.05em; letter-spacing: 0; }
+.lane-head i::before { font-size: .7em; }
+[data-lane=todo] > p i { border-style: dashed; }
+[data-lane=working] > p i { color: var(--alert); }
+[data-lane=working] > p i::before { content: "↑"; }
+[data-lane=review] > p i { color: var(--warn); }
+[data-lane=review] > p i::before { content: "•"; }
+[data-lane=settled] > p i { color: var(--good); }
+[data-lane=settled] > p i::before { content: "✓"; }
+.group { display: flex; align-items: center; gap: 1em; padding: .2em .5em 1em; color: var(--tick); }
+.group::after { content: ""; flex: 1; height: var(--hairline); background: var(--line); }
+
+/* A card shows what the real one does: project, status, title, latest note, and computer. */
+.card {
+  position: relative; margin-bottom: .85em; padding: .95em 1.05em; border: var(--hairline) solid var(--dim);
+  background: repeating-linear-gradient(0deg, var(--scan) 0 1px, transparent 1px 3px), var(--muted);
+}
+.card p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.card .card-top, .card .card-foot { display: flex; align-items: center; gap: .65em; }
+.project { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.status { flex: none; display: flex; align-items: center; gap: .45em; margin-left: auto; }
+.status::before { flex: none; display: grid; place-items: center; width: 1.15em; height: 1.15em; border-radius: 50%; font-size: .95em; line-height: 1; }
+.card-title { margin-top: .35em; font-size: 1.12em; color: var(--value); }
+.card-note, .card-foot { margin-top: .3em; }
+.card-foot i { background: currentColor; mask: var(--laptop) center / contain no-repeat; }
+.mark { font-size: .95em; }
+[data-project=api] .mark { width: 1.9em; border-radius: .3em; background: var(--badge); color: var(--badge-ink); font-size: .72em; font-weight: 700; }
+[data-project=api] .mark::before { content: "AP"; }
+[data-project=cli] .mark { background: var(--good); mask: var(--leaf) center / contain no-repeat; }
+[data-project=web] .mark::before { content: "🍊"; }
+[data-state=working] .status { color: var(--alert); }
+[data-state=working] .status::before { content: ""; border: .13em dashed; }
+[data-ask=Approval] .status { color: var(--warn); }
+[data-ask=Approval] .status::before { content: ""; border-radius: 0; background: currentColor; mask: var(--shield) center / contain no-repeat; }
+[data-ask=Input] .status { color: var(--value); }
+[data-ask=Input] .status::before { content: "?"; background: var(--value); color: var(--base); font-size: .8em; font-weight: 700; }
+[data-state=fresh] .status { color: var(--good); }
+[data-state=fresh] .status::before { content: "✓"; background: var(--good); color: var(--base); font-size: .75em; font-weight: 700; }
+.moving { z-index: 1; border-color: var(--edge); }
+.answered { outline: var(--hairline) solid var(--value); outline-offset: 0; }
+#demo-toggle { font-size: var(--small); color: var(--ink); white-space: nowrap; }
+#demo-toggle:hover { color: var(--accent); }
+
+/* A narrow frame keeps the two middle columns, like the board's own Working and review only. */
+@container (max-width: 40rem) {
+  .demo { grid-template-columns: repeat(2, minmax(0, 1fr)); aspect-ratio: 1; font-size: 2.85cqw; }
+  [data-lane=todo], [data-lane=settled] { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .demo:not(.paused) [data-state=working] .status::before { animation: turn 6s linear infinite; }
+  @keyframes turn { to { rotate: 1turn; } }
+}

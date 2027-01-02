@@ -1,51 +1,10 @@
 /**
- * Enhance the static screenshots, guided tour, task explorer, and film links in index.html.
+ * Enhance the guided tour, task explorer, downloads, screenshot links, and film links in index.html.
  * Native links remain usable without JavaScript. The viewer requests a film only on activation.
  */
 const one = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
 const followsLink = event => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-
-function gallery() {
-  const themes = all(".choices a");
-  const [dark, light] = all(".modes button");
-  const screenshot = one(".screen img");
-  const caption = one("#appearance");
-  let theme = themes[0];
-  let preferLight = false;
-
-  function show() {
-    const isLight = preferLight && !!theme.dataset.light;
-    const file = isLight ? theme.dataset.light : theme.getAttribute("href");
-    const appearance = isLight ? "Light" : "Dark";
-    const name = theme.textContent;
-    const title = name + " · " + appearance;
-    themes.forEach(link => {
-      if (link === theme) link.setAttribute("aria-current", "true");
-      else link.removeAttribute("aria-current");
-    });
-    dark.setAttribute("aria-pressed", String(!isLight));
-    light.setAttribute("aria-pressed", String(isLight));
-    light.disabled = !theme.dataset.light;
-    light.title = light.disabled ? "The stock screenshot is available in dark mode only" : "";
-    screenshot.src = file;
-    caption.textContent = title;
-    for (const link of all(".board [data-image]")) {
-      link.href = file;
-      link.dataset.image = title;
-    }
-  }
-
-  themes.forEach(link => link.addEventListener("click", event => {
-    if (!followsLink(event)) return;
-    event.preventDefault();
-    theme = link;
-    show();
-  }));
-  dark.addEventListener("click", () => { preferLight = false; show(); });
-  light.addEventListener("click", () => { preferLight = true; show(); });
-  one(".modes").hidden = false;
-}
 
 // Narrow layouts show each screenshot directly under its description.
 function walkthrough() {
@@ -53,7 +12,7 @@ function walkthrough() {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const toggle = one("#tour-toggle");
   const steps = one(".steps");
-  const headings = all(".steps h3");
+  const headings = all(".steps h4");
   const shots = all(".steps .step-shot");
   const stepDuration = 5000;
   const visibleFraction = 0.3;
@@ -249,6 +208,20 @@ function featureExplorer() {
   if (linked) linked.scrollIntoView();
 }
 
+// The main buttons fetch the ZIP for the visitor's system, then show the steps. Without a match they lead to the list.
+function downloads() {
+  const platform = (navigator.userAgentData?.platform || navigator.platform || "").toLowerCase();
+  const handheld = /iphone|ipad|android/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1 && platform.startsWith("mac");
+  const file = !handheld && all(".downloads a").find(link => platform.startsWith(link.dataset.os.slice(0, 3).toLowerCase()));
+  if (!file) return;
+  file.classList.add("yours");
+  for (const button of all("[data-download]")) {
+    button.href = file.href;
+    button.textContent = "Download for " + file.dataset.os;
+    button.addEventListener("click", () => setTimeout(() => one("#setup").scrollIntoView()));
+  }
+}
+
 function mediaViewer() {
   const dialog = one("dialog");
   if (!dialog.showModal) return;
@@ -301,7 +274,7 @@ function mediaViewer() {
   function open(link) {
     clear();
     const film = link.dataset.film;
-    const isBoard = !!link.closest(".board");
+    const isBoard = link.hasAttribute("data-board");
     const media = document.createElement(film ? "video" : "img");
     one("#media-title").textContent = film || link.dataset.image;
     zoom.hidden = !!film;
@@ -318,7 +291,7 @@ function mediaViewer() {
         media.classList.toggle("with-captions", [...media.textTracks].some(track => track.mode === "showing"));
       });
     } else {
-      const original = isBoard ? one(".screen img") : link.querySelector("img");
+      const original = link.querySelector("img");
       media.alt = original?.alt || link.dataset.alt || link.dataset.image;
       media.classList.toggle("large-board", isBoard);
       if (original) {
@@ -353,7 +326,7 @@ function mediaViewer() {
   dialog.addEventListener("close", () => { if (!dialog.open) clear(); });
 }
 
-gallery();
 walkthrough();
 featureExplorer();
+downloads();
 mediaViewer();
